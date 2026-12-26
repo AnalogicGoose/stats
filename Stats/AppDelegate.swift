@@ -45,6 +45,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     
     internal var menuBarItem: NSStatusItem? = nil
     internal var combinedView: CombinedView = CombinedView()
+    internal var controlPanel: ControlPanel? = nil
     internal var modulesMounted: Bool = false
     
     internal let updateActivity = NSBackgroundActivityScheduler(identifier: "eu.exelban.Stats.updateCheck")
@@ -80,6 +81,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
         self.setup {
             modules.reversed().forEach{ $0.mount() }
             self.modulesMounted = true
+            self.controlPanel = ControlPanel()
             self.popupHotKeys = PopupHotKeys(modules: modules)
             self.showSettingsIfNoActiveWidgets()
         }

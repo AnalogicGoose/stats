@@ -205,6 +205,7 @@ class SettingsWindow: NSWindow, NSWindowDelegate, NSToolbarDelegate {
         
         if var name = module {
             if name == "Combined modules" { name = "Dashboard" }
+            if name == ControlPanel.title { name = "Settings" }
             self.sidebarView.openMenu(name)
         }
         self.updateReaderVisibility()

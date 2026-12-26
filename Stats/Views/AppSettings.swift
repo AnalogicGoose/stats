@@ -144,6 +144,18 @@ class ApplicationSettings: NSStackView {
         ]))
         
         scrollView.stackView.addArrangedSubview(PreferencesSection([
+            PreferencesRow(localizedString(ControlPanel.title), component: self.switchView(
+                action: #selector(self.toggleControlPanel),
+                state: ControlPanel.isEnabled
+            )),
+            PreferencesRow(
+                localizedString("Change power mode without a password"),
+                localizedString("Asks for an administrator password once"),
+                component: self.switchView(
+                    action: #selector(self.togglePowerModeRule),
+                    state: SystemControls.hasPowerModeRule
+                )
+            ),
             PreferencesRow(
                 localizedString("Translucent popups"),
                 localizedString("Uses much more GPU while something moves behind the popup"),
@@ -416,6 +428,17 @@ class ApplicationSettings: NSStackView {
         LaunchAtLogin.isEnabled = sender.state == NSControl.StateValue.on
         if !Store.shared.exist(key: "runAtLoginInitialized") {
             Store.shared.set(key: "runAtLoginInitialized", value: true)
+        }
+    }
+    
+    @objc private func toggleControlPanel(_ sender: NSButton) {
+        ControlPanel.isEnabled = sender.state == NSControl.StateValue.on
+        NotificationCenter.default.post(name: .toggleControlPanel, object: nil, userInfo: nil)
+    }
+    
+    @objc private func togglePowerModeRule(_ sender: NSControl) {
+        SystemControls.shared.setPowerModeRule(!SystemControls.hasPowerModeRule) {
+            toggleNSControlState(sender, state: SystemControls.hasPowerModeRule ? .on : .off)
         }
     }
     

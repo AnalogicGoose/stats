@@ -7,6 +7,9 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AC27C0D02EF0000100000001 /* SystemControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC27C0D02EF0000200000001 /* SystemControls.swift */; };
+		AC27C0D02EF0000100000002 /* ControlPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC27C0D02EF0000200000002 /* ControlPanel.swift */; };
+		AC27C0D02EF0000100000003 /* ControlPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC27C0D02EF0000200000003 /* ControlPanelView.swift */; };
 		017822E24D054FF685503E7C /* Localizable.strings in Resources */ = {isa = PBXBuildFile; fileRef = 9A9B25BD24F7DE2B00C3CCE6 /* Localizable.strings */; };
 		4A05F9BD83C04F70BFFF7F37 /* Kit.swift in Sources */ = {isa = PBXBuildFile; fileRef = 369463B2B7EA4AF0A895A9B6 /* Kit.swift */; };
 		5C038CF62D86EE8A00516809 /* SystemStats.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C038CF52D86EE8700516809 /* SystemStats.swift */; };
@@ -540,6 +543,9 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		AC27C0D02EF0000200000001 /* SystemControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemControls.swift; sourceTree = "<group>"; };
+		AC27C0D02EF0000200000002 /* ControlPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlPanel.swift; sourceTree = "<group>"; };
+		AC27C0D02EF0000200000003 /* ControlPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlPanelView.swift; sourceTree = "<group>"; };
 		0192A7ED2B017E190056F918 /* hi */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = hi; path = hi.lproj/Localizable.strings; sourceTree = "<group>"; };
 		13BE56042D0E6963001C58EC /* en-AU */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "en-AU"; path = "en-AU.lproj/Localizable.strings"; sourceTree = "<group>"; };
 		2658929724FC0F3B00FB3B6A /* zh-Hans */ = {isa = PBXFileReference; lastKnownFileType = text.plist.strings; name = "zh-Hans"; path = "zh-Hans.lproj/Localizable.strings"; sourceTree = "<group>"; };
@@ -953,6 +959,16 @@
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
+		AC27C0D02EF0000300000001 /* ControlPanel */ = {
+			isa = PBXGroup;
+			children = (
+				AC27C0D02EF0000200000001 /* SystemControls.swift */,
+				AC27C0D02EF0000200000002 /* ControlPanel.swift */,
+				AC27C0D02EF0000200000003 /* ControlPanelView.swift */,
+			);
+			path = ControlPanel;
+			sourceTree = "<group>";
+		};
 		5C22299E29CCB3C400F00E69 /* Clock */ = {
 			isa = PBXGroup;
 			children = (
@@ -1100,6 +1116,7 @@
 			isa = PBXGroup;
 			children = (
 				9A81C74A24499C4B00825D92 /* Views */,
+				AC27C0D02EF0000300000001 /* ControlPanel */,
 				9A5B1CB3229E72A7008B9D3C /* Supporting Files */,
 				9AABEB79243FD26200668CB0 /* AppDelegate.swift */,
 				9AD33AC524BCD3EE007E8820 /* helpers.swift */,
@@ -2275,6 +2292,9 @@
 				9A81C74E24499C7000825D92 /* Settings.swift in Sources */,
 				9A81C74D24499C7000825D92 /* AppSettings.swift in Sources */,
 				5C21D80B296C7B81005BA16D /* CombinedView.swift in Sources */,
+				AC27C0D02EF0000100000001 /* SystemControls.swift in Sources */,
+				AC27C0D02EF0000100000002 /* ControlPanel.swift in Sources */,
+				AC27C0D02EF0000100000003 /* ControlPanelView.swift in Sources */,
 				9A83526F2889A03100791BAC /* Setup.swift in Sources */,
 				9AD33AC624BCD3EE007E8820 /* helpers.swift in Sources */,
 				5C2016432D36D0EF0049C788 /* Support.swift in Sources */,
