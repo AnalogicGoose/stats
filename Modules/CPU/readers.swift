@@ -285,6 +285,58 @@ public class TemperatureReader: Reader<Double> {
     }
 }
 
+// Power of all CPU cores in watts, nil until two samples are available.
+public class PowerReader: Reader<Double> {
+    private var channels: CFMutableDictionary? = nil
+    private var subscription: IOReportSubscriptionRef? = nil
+    private var meter = EnergyMeter()
+    private var lastRead: TimeInterval? = nil
+    
+    public override func setup() {
+        self.popup = true
+        guard let list = IOReportCopyChannelsInGroup("Energy Model" as CFString, nil, 0, 0, 0)?.takeRetainedValue(),
+              let channels = CFDictionaryCreateMutableCopy(kCFAllocatorDefault, 0, list) else { return }
+        CLPCEnergy.append([.cpu], to: channels)
+        self.channels = channels
+        
+        var dict: Unmanaged<CFMutableDictionary>?
+        self.subscription = IOReportCreateSubscription(nil, channels, &dict, 0, nil)
+        dict?.release()
+    }
+    
+    public override func read() {
+        guard let subscription = self.subscription, let channels = self.channels,
+              let sample = IOReportCreateSamples(subscription, channels, nil)?.takeRetainedValue() as? [String: Any],
+              let items = sample["IOReportChannels"] as? NSArray else { return }
+        
+        var energy: Double? = nil
+        var live: Double = 0
+        for value in items {
+            let item = value as! CFDictionary
+            guard let name = IOReportChannelGetChannelName(item)?.takeUnretainedValue() as? String, name.hasSuffix("CPU Energy"),
+                  let group = IOReportChannelGetGroup(item)?.takeUnretainedValue() as? String,
+                  let unit = IOReportChannelGetUnitLabel(item)?.takeUnretainedValue() as? String else { continue }
+            let joules = Double(IOReportSimpleGetIntegerValue(item, 0)).power(unit)
+            if group == CLPCEnergy.group {
+                live += joules
+            } else {
+                energy = joules
+            }
+        }
+        
+        // without a live source macOS 27 has no usable CPU power, so the row stays hidden
+        let batched = CLPCEnergy.isSupportedSystem && live == 0
+        guard !batched, let total = live > 0 ? live : energy else { return }
+        
+        let now = ProcessInfo.processInfo.systemUptime
+        let power = self.meter.power(total, at: now, batched: false)
+        defer { self.lastRead = now }
+        // the reader sleeps while the popup is closed, do not show the average of that period
+        guard let lastRead = self.lastRead, now - lastRead < 15 else { return }
+        self.callback(power)
+    }
+}
+
 // inspired by https://github.com/shank03/StatsBar/blob/e175aa71c914ce882ce2e90163f3eb18262a8e25/StatsBar/Service/IOReport.swift
 public class FrequencyReader: Reader<CPU_Frequency> {
     private var eCoreFreqs: [Int32] = []

@@ -69,6 +69,7 @@ public class CPU: Module {
     private var processReader: ProcessReader? = nil
     private var temperatureReader: TemperatureReader? = nil
     private var frequencyReader: FrequencyReader? = nil
+    private var powerReader: PowerReader? = nil
     private var limitReader: LimitReader? = nil
     private var averageLoadReader: AverageLoadReader? = nil
     
@@ -168,6 +169,9 @@ public class CPU: Module {
             self?.popupView.frequencyCallback(value)
             self?.previewView.frequencyCallback(value)
         }
+        self.powerReader = PowerReader(.CPU, popup: true) { [weak self] value in
+            self?.popupView.powerCallback(value)
+        }
         #endif
         
         self.settingsView.callback = { [weak self] in
@@ -193,6 +197,7 @@ public class CPU: Module {
             self.processReader,
             self.temperatureReader,
             self.frequencyReader,
+            self.powerReader,
             self.limitReader,
             self.averageLoadReader
         ])

@@ -143,6 +143,25 @@ class ApplicationSettings: NSStackView {
             ))
         ]))
         
+        scrollView.stackView.addArrangedSubview(PreferencesSection([
+            PreferencesRow(
+                localizedString("Translucent popups"),
+                localizedString("Uses much more GPU while something moves behind the popup"),
+                component: self.switchView(
+                    action: #selector(self.togglePopupTranslucency),
+                    state: PopupStyle.translucent
+                )
+            ),
+            PreferencesRow(
+                localizedString("Chart animations"),
+                localizedString("Uses more GPU while a popup is open"),
+                component: self.switchView(
+                    action: #selector(self.toggleChartAnimations),
+                    state: PopupStyle.animations
+                )
+            )
+        ]))
+        
         self.combinedModulesView = PreferencesSection([
             PreferencesRow(localizedString("Combined modules"), component: self.switchView(
                 action: #selector(self.toggleCombinedModules),
@@ -453,6 +472,14 @@ class ApplicationSettings: NSStackView {
     
     @objc private func toggleKeepNotifications(_ sender: NSSwitch) {
         self.keepNotifications = sender.state == NSControl.StateValue.on
+    }
+    
+    @objc private func togglePopupTranslucency(_ sender: NSSwitch) {
+        Store.shared.set(key: "popup_translucency", value: sender.state == .on)
+    }
+    
+    @objc private func toggleChartAnimations(_ sender: NSSwitch) {
+        Store.shared.set(key: "chart_animations", value: sender.state == .on)
     }
     
     @objc private func importSettings() {

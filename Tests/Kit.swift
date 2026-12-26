@@ -147,4 +147,30 @@ class KitTests: XCTestCase {
         XCTAssertEqual(Units(bytes: 123_450_000).getReadableSpeed(unit: "MB"), "123.45 MB/s")
         XCTAssertEqual(Units(bytes: 1_000_000_000).getReadableSpeed(unit: "KB"), "1000000.00 KB/s")
     }
+    
+    func testEnergyMeter_liveCounter() throws {
+        var meter = EnergyMeter()
+        XCTAssertEqual(meter.power(100, at: 10, batched: false), 0)
+        XCTAssertEqual(meter.power(108, at: 11, batched: false), 8, accuracy: 0.001)
+        XCTAssertEqual(meter.power(108, at: 12, batched: false), 0)
+        XCTAssertEqual(meter.power(112, at: 14, batched: false), 2, accuracy: 0.001)
+    }
+    
+    // values recorded on an M5 Pro: 863 J arrived at once after 45 seconds
+    func testEnergyMeter_batchedCounterDoesNotSpike() throws {
+        var meter = EnergyMeter()
+        XCTAssertEqual(meter.power(2874.161, at: 0, batched: true), 0)
+        for second in 1..<45 {
+            XCTAssertEqual(meter.power(2874.161, at: Double(second), batched: true), 0)
+        }
+        XCTAssertEqual(meter.power(3737.317, at: 45.4, batched: true), 19.01, accuracy: 0.01)
+    }
+    
+    func testEnergyMeter_resetAndSourceChange() throws {
+        var meter = EnergyMeter()
+        _ = meter.power(500, at: 0, batched: false)
+        XCTAssertEqual(meter.power(3, at: 1, batched: false), 0)
+        XCTAssertEqual(meter.power(5, at: 2, batched: false), 2, accuracy: 0.001)
+        XCTAssertEqual(meter.power(9000, at: 3, batched: true), 0)
+    }
 }

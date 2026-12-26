@@ -33,6 +33,7 @@ internal class Popup: PopupWrapper {
     
     private var temperatureRow: PopupDashboardDetailsRow? = nil
     private var frequencyRow: PopupDashboardDetailsRow? = nil
+    private var powerRow: PopupDashboardDetailsRow? = nil
     private var uptimeField: NSTextField? = nil
     
     private var systemField: NSTextField? = nil
@@ -73,6 +74,7 @@ internal class Popup: PopupWrapper {
     private let loadCache = PopupCache<CPU_Load>()
     private let temperatureCache = PopupCache<Double?>()
     private let frequencyCache = PopupCache<CPU_Frequency?>()
+    private let powerCache = PopupCache<Double?>()
     private let limitCache = PopupCache<CPU_Limit>()
     private let averageCache = PopupCache<CPU_AverageLoad>()
     
@@ -87,7 +89,7 @@ internal class Popup: PopupWrapper {
     private var userColor: NSColor { self.userColorState.additional as? NSColor ?? NSColor.systemBlue }
     private var idleColorState: SColor = .lightGray
     private var idleColor: NSColor { self.idleColorState.additional as? NSColor ?? NSColor.lightGray }
-    private var chartColorState: SColor = .systemAccent
+    private var chartColorState: SColor = .monochrome
     private var chartColor: NSColor { self.chartColorState.additional as? NSColor ?? NSColor.systemBlue }
     private var eCoresColorState: SColor = .teal
     private var eCoresColor: NSColor { self.eCoresColorState.additional as? NSColor ?? NSColor.systemTeal }
@@ -155,6 +157,7 @@ internal class Popup: PopupWrapper {
     public override func unloadContent() {
         self.temperatureRow = nil
         self.frequencyRow = nil
+        self.powerRow = nil
         self.uptimeField = nil
         self.systemField = nil
         self.userField = nil
@@ -193,6 +196,7 @@ internal class Popup: PopupWrapper {
         self.replay(self.loadCache, render: self.renderLoad)
         self.replay(self.temperatureCache, render: self.renderTemperature)
         self.replay(self.frequencyCache, render: self.renderFrequency)
+        self.replay(self.powerCache, render: self.renderPower)
         self.replay(self.limitCache, render: self.renderLimit)
         self.replay(self.averageCache, render: self.renderAverage)
         self.replay(self.processCache, render: self.renderProcesses)
@@ -237,6 +241,12 @@ internal class Popup: PopupWrapper {
         )
         frequency.isHidden = true
         self.frequencyRow = frequency
+        let power = PopupDashboardDetailsRow(
+            icon: "bolt.fill",
+            title: localizedString("Power")
+        )
+        power.isHidden = true
+        self.powerRow = power
         let uptime = PopupDashboardDetailsRow(
             icon: "clock",
             title: localizedString("Uptime"),
@@ -244,6 +254,7 @@ internal class Popup: PopupWrapper {
         )
         self.uptimeField = uptime.valueView
         
+        details.addArrangedSubview(power)
         details.addArrangedSubview(temperature)
         details.addArrangedSubview(frequency)
         details.addArrangedSubview(uptime)
@@ -417,7 +428,6 @@ internal class Popup: PopupWrapper {
             ColorValue(value.userLoad, color: self.userColor)
         ])
         self.circle?.setNonActiveSegmentColor(self.idleColor)
-        self.circle?.display()
         
         if let field = self.eCoresField, let usage = value.usageECores {
             field.stringValue = "\(Int(usage * 100))%"
@@ -442,9 +452,6 @@ internal class Popup: PopupWrapper {
             }
         }
         self.columnChart?.setValues(usagePerCore)
-        self.columnChart?.display()
-        
-        self.lineChart?.display()
     }
     
     public func temperatureCallback(_ value: Double?) {
@@ -458,6 +465,19 @@ internal class Popup: PopupWrapper {
         }
         self.temperatureRow?.valueView.stringValue = temperature(value)
         self.temperatureRow?.isHidden = false
+    }
+    
+    public func powerCallback(_ value: Double?) {
+        self.apply(value, to: self.powerCache, render: self.renderPower)
+    }
+    
+    private func renderPower(_ value: Double?) {
+        guard let value, value.isFinite, value >= 0 else {
+            self.powerRow?.isHidden = true
+            return
+        }
+        self.powerRow?.valueView.stringValue = String(format: value < 10 ? "%.2f W" : "%.1f W", value)
+        self.powerRow?.isHidden = false
     }
     
     public func frequencyCallback(_ value: CPU_Frequency?) {

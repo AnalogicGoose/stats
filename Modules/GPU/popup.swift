@@ -145,11 +145,11 @@ internal class Popup: PopupWrapper {
         view.spacing = Constants.Popup.spacing
         
         let separator = separatorView(localizedString("Usage history"), width: self.frame.width)
-        let chart = LineChartView(scale: self.lineChartScale, fixedScale: self.lineChartFixedScale, history: self.chartHistory)
+        let chart = LineChartView(color: .textColor, scale: self.lineChartScale, fixedScale: self.lineChartFixedScale, history: self.chartHistory)
         self.chart = chart
         
         let memorySeparator = separatorView(localizedString("Memory usage history"), width: self.frame.width)
-        let memoryChart = LineChartView(scale: .linear, history: self.memoryHistory)
+        let memoryChart = LineChartView(color: .textColor, scale: .linear, history: self.memoryHistory)
         memoryChart.setToolTipFunc { value in
             Units(bytes: Int64(value.value)).getReadableMemory(style: .memory)
         }
@@ -248,13 +248,10 @@ internal class Popup: PopupWrapper {
         if let utilization = value.utilization {
             self.usageCircle?.toolTip = "\(localizedString("GPU utilization")): \(Int(utilization.rounded(toPlaces: 2) * 100))%"
             self.usageCircle?.setValue(utilization)
-            self.usageCircle?.display()
         }
         self.aneField?.stringValue = value.aneUtilization.map { "\(Int($0*100))%" } ?? "n/a"
         self.memoryField?.stringValue = value.memory.map { Units(bytes: Int64($0)).getReadableMemory(style: .memory) } ?? "n/a"
         self.fpsField?.stringValue = value.fps.map { "\(Int($0.rounded()))" } ?? "n/a"
-        
-        self.chart?.display()
     }
     
     // MARK: - Settings

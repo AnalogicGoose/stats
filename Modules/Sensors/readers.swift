@@ -19,7 +19,6 @@ internal class SensorsReader: Reader<Sensors_List> {
     
     private var lastRead: TimeInterval = ProcessInfo.processInfo.systemUptime
     private let firstRead: TimeInterval = ProcessInfo.processInfo.systemUptime
-    private var lastIOSensorsRead: Date? = nil
     
     private var HIDState: Bool {
         Store.shared.bool(key: "Sensors_hid", defaultValue: false)
@@ -28,7 +27,7 @@ internal class SensorsReader: Reader<Sensors_List> {
     
     private var channels: CFMutableDictionary? = nil
     private var subscription: IOReportSubscriptionRef? = nil
-    private var powers: (CPU: Double, GPU: Double, ANE: Double, RAM: Double, PCI: Double) = (0.0, 0.0, 0.0, 0.0, 0.0)
+    private var powerMeters: [String: EnergyMeter] = [:]
     
     public override func setup() {
         self.channels = self.getChannels()
@@ -556,6 +555,7 @@ extension SensorsReader {
               let chan = channel as? [String: Any], chan["IOReportChannels"] != nil else {
             return nil
         }
+        CLPCEnergy.append([.cpu, .ane, .ram], to: channel)
         
         return channel
     }
@@ -571,11 +571,6 @@ extension SensorsReader {
         ]
     }
     
-    private static func appleSiliconPower(currentEnergy: Double, previousEnergy: Double, elapsed: TimeInterval) -> Double {
-        guard elapsed > 0 else { return 0 }
-        return (currentEnergy - previousEnergy) / elapsed
-    }
-    
     private func IOSensors() -> (Double, Double, Double, Double, Double)? {
         guard let reportSample = IOReportCreateSamples(self.subscription, self.channels, nil)?.takeRetainedValue(),
               let dict = reportSample as? [String: Any],
@@ -583,50 +578,50 @@ extension SensorsReader {
             return nil
         }
         let items = channelsList as CFArray
-        let now = Date()
+        let now = ProcessInfo.processInfo.systemUptime
         
-        let prevCPU = self.powers.CPU
-        let prevGPU = self.powers.GPU
-        let prevANE = self.powers.ANE
-        let prevRAM = self.powers.RAM
-        let prevPCI = self.powers.PCI
+        var energy: [String: Double] = [:]
+        var live: [String: Double] = [:]
         
         for i in 0..<CFArrayGetCount(items) {
             let dict = CFArrayGetValueAtIndex(items, i)
             let item = unsafeBitCast(dict, to: CFDictionary.self)
             
             guard let group = IOReportChannelGetGroup(item)?.takeUnretainedValue() as? String,
-                  group == "Energy Model",
+                  group == "Energy Model" || group == CLPCEnergy.group,
                   let channel = IOReportChannelGetChannelName(item)?.takeUnretainedValue() as? String,
                   let unit = IOReportChannelGetUnitLabel(item)?.takeUnretainedValue() as? String else { continue }
             
-            let value = Double(IOReportSimpleGetIntegerValue(item, 0))
-            
+            let name: String
             if channel.hasSuffix("CPU Energy") {
-                self.powers.CPU = value.power(unit)
+                name = "CPU"
             } else if channel.hasSuffix("GPU Energy") {
-                self.powers.GPU = value.power(unit)
+                name = "GPU"
             } else if channel.starts(with: "ANE") {
-                self.powers.ANE = value.power(unit)
+                name = "ANE"
             } else if channel.starts(with: "DRAM") {
-                self.powers.RAM = value.power(unit)
+                name = "RAM"
             } else if channel.starts(with: "PCI") && channel.hasSuffix("Energy") {
-                self.powers.PCI = value.power(unit)
+                name = "PCI"
+            } else {
+                continue
+            }
+            
+            let value = Double(IOReportSimpleGetIntegerValue(item, 0)).power(unit)
+            if group == CLPCEnergy.group {
+                // a report ID that is unknown to the driver stays at zero
+                if value > 0 { live[name, default: 0] += value }
+            } else {
+                energy[name] = value
+                if unit == "nJ" { live[name] = value }
             }
         }
         
-        guard let lastIOSensorsRead = self.lastIOSensorsRead else {
-            self.lastIOSensorsRead = now
-            return (0, 0, 0, 0, 0)
+        let power = { (name: String) -> Double in
+            guard let value = live[name] ?? energy[name] else { return 0 }
+            let batched = CLPCEnergy.isSupportedSystem && live[name] == nil
+            return self.powerMeters[name, default: EnergyMeter()].power(value, at: now, batched: batched)
         }
-        let elapsed = now.timeIntervalSince(lastIOSensorsRead)
-        defer { self.lastIOSensorsRead = now }
-        return (
-            Self.appleSiliconPower(currentEnergy: self.powers.CPU, previousEnergy: prevCPU, elapsed: elapsed),
-            Self.appleSiliconPower(currentEnergy: self.powers.GPU, previousEnergy: prevGPU, elapsed: elapsed),
-            Self.appleSiliconPower(currentEnergy: self.powers.ANE, previousEnergy: prevANE, elapsed: elapsed),
-            Self.appleSiliconPower(currentEnergy: self.powers.RAM, previousEnergy: prevRAM, elapsed: elapsed),
-            Self.appleSiliconPower(currentEnergy: self.powers.PCI, previousEnergy: prevPCI, elapsed: elapsed)
-        )
+        return (power("CPU"), power("GPU"), power("ANE"), power("RAM"), power("PCI"))
     }
 }

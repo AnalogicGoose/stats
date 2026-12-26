@@ -77,6 +77,43 @@ open class PopupWrapper: NSStackView, Popup_p {
         self.unloadContent()
     }
     
+    // true when every arranged view is a row and a title starts a new section
+    open var sectionsAreRows: Bool { false }
+    
+    // Leave room for the cards behind the sections. Popups with their own spacing are not divided into cards.
+    private func arrangeSections() {
+        guard self.hasCards else { return }
+        self.edgeInsets.top = Constants.Popup.cardPadding / 2
+        self.edgeInsets.bottom = Constants.Popup.cardPadding / 2
+        let gap = Constants.Popup.cardSpacing + Constants.Popup.cardPadding
+        let views = self.arrangedSubviews.filter { !$0.isHidden }
+        for (i, view) in views.enumerated() {
+            let isLastInSection = i + 1 < views.count && (!self.sectionsAreRows || views[i + 1] is SectionTitle)
+            self.setCustomSpacing(isLastInSection ? gap : 0, after: view)
+        }
+    }
+    
+    fileprivate var hasCards: Bool { self.spacing == 0 }
+    
+    // frames of the cards in the coordinates of this view
+    fileprivate var cards: [NSRect] {
+        guard self.hasCards else { return [] }
+        var list: [NSRect] = []
+        for view in self.arrangedSubviews where !view.isHidden && view.frame.height > 0 {
+            if self.sectionsAreRows, !(view is SectionTitle), let last = list.last {
+                list[list.count - 1] = last.union(view.frame)
+            } else {
+                list.append(view.frame)
+            }
+        }
+        return list.map { $0.insetBy(dx: -Constants.Popup.cardPadding, dy: -Constants.Popup.cardPadding / 2) }
+    }
+    
+    open override func layout() {
+        super.layout()
+        (self.superview as? PopupCanvas)?.updateCards()
+    }
+    
     open func loadContent() {}
     open func unloadContent() {}
     
@@ -90,6 +127,7 @@ open class PopupWrapper: NSStackView, Popup_p {
     }
     
     public func resizeToFitContent() {
+        self.arrangeSections()
         let translatesAutoresizingMask = self.translatesAutoresizingMaskIntoConstraints
         self.translatesAutoresizingMaskIntoConstraints = false
         let h = self.fittingSize.height
@@ -162,7 +200,6 @@ public class PopupWindow: NSPanel, NSWindowDelegate {
         self.animationBehavior = .none
         self.hidesOnDeactivate = false
         self.collectionBehavior = .moveToActiveSpace
-        self.backgroundColor = .clear
         self.hasShadow = true
         self.setIsVisible(false)
         self.delegate = self
@@ -198,7 +235,7 @@ internal class PopupViewController: NSViewController {
         self.popup = PopupView(frame: NSRect(
             x: 0,
             y: 0,
-            width: Constants.Popup.width + (Constants.Popup.margins * 2),
+            width: Constants.Popup.width + (Constants.Popup.inset * 2),
             height: Constants.Popup.height+Constants.Popup.headerHeight
         ), module: module)
         super.init(nibName: nil, bundle: nil)
@@ -242,8 +279,8 @@ internal class PopupViewController: NSViewController {
 internal class PopupView: NSView {
     private var view: Popup_p? = nil
     
-    private var foreground: NSVisualEffectView
-    private var background: NSView
+    private let background: PopupBackground
+    private let canvas = PopupCanvas()
     
     private let header: HeaderView
     private let body: NSScrollView
@@ -265,22 +302,12 @@ internal class PopupView: NSView {
             x: Constants.Popup.margins,
             y: Constants.Popup.margins,
             width: frame.width - Constants.Popup.margins*2,
-            height: frame.height - self.header.frame.height - Constants.Popup.margins*2
+            height: frame.height - self.header.frame.height - Constants.Popup.margins
         ))
         self.windowHeight = NSScreen.main?.visibleFrame.height
         self.containerHeight = self.body.documentView?.frame.height
         
-        self.foreground = NSVisualEffectView(frame: frame)
-        self.foreground.material = .titlebar
-        self.foreground.blendingMode = .behindWindow
-        self.foreground.state = .active
-        self.foreground.wantsLayer = true
-        self.foreground.layer?.backgroundColor = NSColor.red.cgColor
-        self.foreground.layer?.cornerRadius = 6
-        
-        self.background = NSView(frame: frame)
-        self.background.wantsLayer = true
-        self.foreground.addSubview(self.background)
+        self.background = PopupBackground(frame: frame)
         
         super.init(frame: frame)
         
@@ -292,7 +319,7 @@ internal class PopupView: NSView {
         self.body.autohidesScrollers = true
         self.body.horizontalScrollElasticity = .none
         
-        self.addSubview(self.foreground, positioned: .below, relativeTo: .none)
+        self.addSubview(self.background, positioned: .below, relativeTo: .none)
         self.addSubview(self.header)
         self.addSubview(self.body)
     }
@@ -301,17 +328,13 @@ internal class PopupView: NSView {
         fatalError("init(coder:) has not been implemented")
     }
     
-    override func updateLayer() {
-        self.background.layer?.backgroundColor = self.isDarkMode ? .clear : NSColor.white.cgColor
-    }
-    
     fileprivate func setView(_ view: Popup_p?) {
         self.view = view
         
         var isScrollVisible: Bool = false
         var size: NSSize = NSSize(
-            width: (view?.frame.width ?? Constants.Popup.width) + (Constants.Popup.margins*2),
-            height: (view?.frame.height ?? 0) + Constants.Popup.headerHeight + (Constants.Popup.margins*2)
+            width: (view?.frame.width ?? Constants.Popup.width) + (Constants.Popup.inset*2),
+            height: (view?.frame.height ?? 0) + Constants.Popup.headerHeight + Constants.Popup.margins
         )
         
         self.windowHeight = NSScreen.main?.visibleFrame.height // for height recalculate when appear/disappear
@@ -325,14 +348,15 @@ internal class PopupView: NSView {
         }
         
         self.setFrameSize(size)
-        self.foreground.setFrameSize(size)
         self.background.setFrameSize(size)
         self.resizeBody(size, scrollVisible: isScrollVisible)
-        self.header.setFrameOrigin(NSPoint(x: 0, y: size.height - Constants.Popup.headerHeight))
+        self.header.frame = NSRect(x: 0, y: size.height - Constants.Popup.headerHeight, width: size.width, height: Constants.Popup.headerHeight)
         
         if let view = view {
-            self.body.documentView = view
+            self.canvas.setContent(view)
+            self.body.documentView = self.canvas
             view.sizeCallback = { [weak self] size in
+                self?.canvas.resize()
                 self?.recalculateHeight(size)
             }
         }
@@ -347,12 +371,10 @@ internal class PopupView: NSView {
     }
     
     internal func appear() {
+        self.background.update()
         self.view?.appear()
         
-        self.display()
-        self.body.subviews.first?.display()
-        
-        if let screenHeight = NSScreen.main?.visibleFrame.height, let size = self.body.documentView?.frame.size {
+        if let screenHeight = NSScreen.main?.visibleFrame.height, let size = self.view?.frame.size {
             if screenHeight != self.windowHeight {
                 self.recalculateHeight(size)
             }
@@ -370,8 +392,8 @@ internal class PopupView: NSView {
     private func recalculateHeight(_ size: NSSize) {
         var isScrollVisible: Bool = false
         var windowSize: NSSize = NSSize(
-            width: size.width + (Constants.Popup.margins*2),
-            height: size.height + Constants.Popup.headerHeight + (Constants.Popup.margins*2)
+            width: size.width + (Constants.Popup.inset*2),
+            height: size.height + Constants.Popup.headerHeight + Constants.Popup.margins
         )
         let h0 = self.containerHeight ?? 0
         
@@ -386,12 +408,11 @@ internal class PopupView: NSView {
         }
         
         self.window?.setContentSize(windowSize)
-        self.foreground.setFrameSize(windowSize)
         self.background.setFrameSize(windowSize)
         self.resizeBody(windowSize, scrollVisible: isScrollVisible)
         self.header.setFrameOrigin(NSPoint(
             x: self.header.frame.origin.x,
-            y: self.body.frame.height + (Constants.Popup.margins*2)
+            y: self.body.frame.height + Constants.Popup.margins
         ))
         
         if let documentView = self.body.documentView {
@@ -410,8 +431,130 @@ internal class PopupView: NSView {
             x: Constants.Popup.margins - (isRTL ? offset : 0),
             y: Constants.Popup.margins,
             width: windowSize.width - (Constants.Popup.margins*2) + offset,
-            height: windowSize.height - Constants.Popup.headerHeight - (Constants.Popup.margins*2)
+            height: windowSize.height - Constants.Popup.headerHeight - Constants.Popup.margins
         )
+    }
+}
+
+// Solid by default: nothing behind the popup has to be sampled or blurred to draw it. The window itself
+// carries the color, a clear window is blended with everything below it even under a solid view.
+private class PopupBackground: NSView {
+    private var effect: NSVisualEffectView? = nil
+    
+    override init(frame: NSRect) {
+        super.init(frame: frame)
+        self.wantsLayer = true
+        self.update()
+    }
+    
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+    
+    override var wantsUpdateLayer: Bool { true }
+    
+    override func updateLayer() {
+        self.layer?.backgroundColor = self.effect == nil ? nil : PopupStyle.page.withAlphaComponent(0.6).cgColor
+    }
+    
+    override func viewDidMoveToWindow() {
+        super.viewDidMoveToWindow()
+        self.updateWindow()
+    }
+    
+    private func updateWindow() {
+        self.window?.backgroundColor = self.effect == nil ? PopupStyle.page : .clear
+    }
+    
+    fileprivate func update() {
+        let translucent = PopupStyle.translucent && !NSWorkspace.shared.accessibilityDisplayShouldReduceTransparency
+        guard translucent != (self.effect != nil) else { return }
+        self.effect?.removeFromSuperview()
+        self.effect = nil
+        if translucent {
+            let effect = NSVisualEffectView(frame: self.bounds)
+            effect.material = .titlebar
+            effect.blendingMode = .behindWindow
+            effect.state = .active
+            effect.autoresizingMask = [.width, .height]
+            self.addSubview(effect)
+            self.effect = effect
+        }
+        self.updateWindow()
+        self.needsDisplay = true
+    }
+}
+
+// Holds the popup content and draws the section cards behind it.
+private class PopupCanvas: NSView {
+    private weak var content: Popup_p? = nil
+    private var cards: [CALayer] = []
+    private let cardsView = NSView()
+    
+    init() {
+        super.init(frame: .zero)
+        self.wantsLayer = true
+        self.cardsView.wantsLayer = true
+        self.cardsView.autoresizingMask = [.width, .height]
+        self.addSubview(self.cardsView)
+    }
+    
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+    
+    fileprivate func setContent(_ view: Popup_p) {
+        self.content = view
+        self.addSubview(view)
+        if !view.translatesAutoresizingMaskIntoConstraints {
+            NSLayoutConstraint.activate([
+                view.leadingAnchor.constraint(equalTo: self.leadingAnchor, constant: Constants.Popup.cardPadding),
+                view.bottomAnchor.constraint(equalTo: self.bottomAnchor)
+            ])
+        }
+        self.resize()
+    }
+    
+    fileprivate func resize() {
+        guard let content = self.content else { return }
+        self.setFrameSize(NSSize(width: content.frame.width + Constants.Popup.cardPadding*2, height: content.frame.height))
+        content.setFrameOrigin(NSPoint(x: Constants.Popup.cardPadding, y: 0))
+        self.updateCards()
+    }
+    
+    fileprivate func updateCards() {
+        guard let content = self.content else { return }
+        let frames = ((content as? PopupWrapper)?.cards ?? []).map { $0.offsetBy(dx: content.frame.origin.x, dy: content.frame.origin.y) }
+        
+        CATransaction.begin()
+        CATransaction.setDisableActions(true)
+        while self.cards.count > frames.count {
+            self.cards.removeLast().removeFromSuperlayer()
+        }
+        while self.cards.count < frames.count {
+            let layer = CALayer()
+            layer.cornerRadius = Constants.Popup.cardRadius
+            layer.cornerCurve = .continuous
+            self.cardsView.layer?.addSublayer(layer)
+            self.cards.append(layer)
+        }
+        for (layer, frame) in zip(self.cards, frames) where layer.frame != frame {
+            layer.frame = frame
+        }
+        self.updateColors()
+        CATransaction.commit()
+    }
+    
+    private func updateColors() {
+        self.effectiveAppearance.performAsCurrentDrawingAppearance {
+            let color = PopupStyle.card.cgColor
+            self.cards.forEach { $0.backgroundColor = color }
+        }
+    }
+    
+    override func viewDidChangeEffectiveAppearance() {
+        super.viewDidChangeEffectiveAppearance()
+        self.updateColors()
     }
 }
 
@@ -434,8 +577,9 @@ internal class HeaderView: NSStackView {
         super.init(frame: CGRect(x: frame.origin.x, y: frame.origin.y, width: frame.width, height: frame.height))
         
         self.orientation = .horizontal
-        self.distribution = .gravityAreas
-        self.spacing = 0
+        self.distribution = .fill
+        self.spacing = Constants.Popup.margins
+        self.edgeInsets = NSEdgeInsets(top: 0, left: Constants.Popup.inset, bottom: 0, right: Constants.Popup.inset)
         
         let activity = NSButtonWithPadding()
         activity.frame = CGRect(x: 0, y: 0, width: 24, height: self.frame.height)
@@ -443,7 +587,7 @@ internal class HeaderView: NSStackView {
         activity.bezelStyle = .regularSquare
         activity.translatesAutoresizingMaskIntoConstraints = false
         activity.imageScaling = .scaleNone
-        activity.contentTintColor = .lightGray
+        activity.contentTintColor = .secondaryLabelColor
         activity.isBordered = false
         activity.target = self
         activity.focusRingType = .none
@@ -458,8 +602,11 @@ internal class HeaderView: NSStackView {
         title.textColor = .textColor
         title.backgroundColor = .clear
         title.canDrawSubviewsIntoLayer = true
-        title.alignment = .center
-        title.font = NSFont.systemFont(ofSize: 16, weight: .regular)
+        title.alignment = .natural
+        title.lineBreakMode = .byTruncatingTail
+        title.font = NSFont.systemFont(ofSize: 20, weight: .bold)
+        title.setContentHuggingPriority(.defaultLow, for: .horizontal)
+        title.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
         title.stringValue = ""
         self.titleView = title
         
@@ -470,22 +617,16 @@ internal class HeaderView: NSStackView {
         settings.translatesAutoresizingMaskIntoConstraints = false
         settings.imageScaling = .scaleNone
         settings.image = iconFromSymbol(name: "command", scale: .large)
-        settings.contentTintColor = .lightGray
+        settings.contentTintColor = .secondaryLabelColor
         settings.isBordered = false
         settings.action = #selector(self.openSettings)
         settings.target = self
         settings.toolTip = localizedString("Open module")
         settings.focusRingType = .none
         
-        self.addArrangedSubview(activity)
         self.addArrangedSubview(title)
+        self.addArrangedSubview(activity)
         self.addArrangedSubview(settings)
-        
-        NSLayoutConstraint.activate([
-            title.widthAnchor.constraint(
-                equalToConstant: self.frame.width - activity.intrinsicContentSize.width - settings.intrinsicContentSize.width
-            )
-        ])
     }
     
     required init?(coder: NSCoder) {

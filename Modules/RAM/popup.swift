@@ -67,7 +67,7 @@ internal class Popup: PopupWrapper {
     private var compressedColor: NSColor { self.compressedColorState.additional as? NSColor ?? NSColor.lightGray }
     private var freeColorState: SColor = .lightGray
     private var freeColor: NSColor { self.freeColorState.additional as? NSColor ?? NSColor.systemBlue }
-    private var chartColorState: SColor = .systemAccent
+    private var chartColorState: SColor = .monochrome
     private var chartColor: NSColor { self.chartColorState.additional as? NSColor ?? NSColor.systemBlue }
     
     public init(_ module: ModuleType) {

@@ -20,7 +20,12 @@ public struct Popup_c_s {
     public let separatorHeight: CGFloat = 30
     public let radius: CGFloat = 6
     public let processHeight: CGFloat = 22
-    public let dashboardHeight: CGFloat = 120
+    public let dashboardHeight: CGFloat = 128
+    public let cardRadius: CGFloat = 12
+    public let cardPadding: CGFloat = 8
+    public let cardSpacing: CGFloat = 8
+    // distance between the window edge and the popup content
+    public let inset: CGFloat = 16
 }
 
 public struct Settings_c_s {
@@ -49,6 +54,26 @@ public struct Constants {
     public static let Widget: Widget_c_s = Widget_c_s()
     
     public static let defaultProcessIcon = NSWorkspace.shared.icon(forFile: "/bin/bash")
+}
+
+// Neutral surfaces without a color accent, so the only strong colors are the ones that identify data.
+public struct PopupStyle {
+    public static let page = Self.dynamic(light: NSColor(white: 0.955, alpha: 1), dark: NSColor(white: 28/255, alpha: 1))
+    public static let card = Self.dynamic(light: .white, dark: NSColor(white: 40/255, alpha: 1))
+    public static let track = NSColor.labelColor.withAlphaComponent(0.1)
+    
+    // A translucent popup is blurred again every time something behind it changes.
+    public static var translucent: Bool {
+        Store.shared.bool(key: "popup_translucency", defaultValue: false)
+    }
+    // Every animation makes the window server compose the popup at the display refresh rate.
+    public static var animations: Bool {
+        Store.shared.bool(key: "chart_animations", defaultValue: false)
+    }
+    
+    private static func dynamic(light: NSColor, dark: NSColor) -> NSColor {
+        NSColor(name: nil) { $0.bestMatch(from: [.aqua, .darkAqua]) == .darkAqua ? dark : light }
+    }
 }
 
 public enum ModuleType: Int {

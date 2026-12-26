@@ -83,6 +83,8 @@ internal class Popup: PopupWrapper {
         self.setup(reload: true)
     }
     
+    public override var sectionsAreRows: Bool { true }
+    
     public override func unloadContent() {
         self.fanViews.values.forEach { $0.unloadContent() }
         self.list.removeAll()

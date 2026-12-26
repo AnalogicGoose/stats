@@ -47,8 +47,7 @@ internal class InfoReader: Reader<GPUs> {
     
     private var aneChannels: CFMutableDictionary? = nil
     private var aneSubscription: IOReportSubscriptionRef? = nil
-    private var previousANEEnergy: Double = 0
-    private var previousANERead: Date? = nil
+    private var aneMeter = EnergyMeter()
     private var aneMaxPower: Double = 8.0
     
     private var framesChannels: CFMutableDictionary? = nil
@@ -292,6 +291,7 @@ internal class InfoReader: Reader<GPUs> {
         let size = CFDictionaryGetCount(channel)
         guard let mutable = CFDictionaryCreateMutableCopy(kCFAllocatorDefault, size, channel),
               let dict = mutable as? [String: Any], dict["IOReportChannels"] != nil else { return }
+        CLPCEnergy.append([.ane], to: mutable)
         
         self.aneChannels = mutable
         var sub: Unmanaged<CFMutableDictionary>?
@@ -310,13 +310,14 @@ internal class InfoReader: Reader<GPUs> {
         let items = channelsList as CFArray
         
         var currentEnergy: Double = 0
+        var liveEnergy: Double = 0
         var found = false
         
         for i in 0..<CFArrayGetCount(items) {
             let item = unsafeBitCast(CFArrayGetValueAtIndex(items, i), to: CFDictionary.self)
             
             guard let group = IOReportChannelGetGroup(item)?.takeUnretainedValue() as? String,
-                  group == "Energy Model",
+                  group == "Energy Model" || group == CLPCEnergy.group,
                   let channel = IOReportChannelGetChannelName(item)?.takeUnretainedValue() as? String,
                   channel.starts(with: "ANE") else { continue }
             
@@ -333,22 +334,22 @@ internal class InfoReader: Reader<GPUs> {
             default:         joules = raw / 1e9
             }
             
-            currentEnergy += joules
+            if group == CLPCEnergy.group {
+                liveEnergy += joules
+            } else {
+                currentEnergy += joules
+            }
             found = true
         }
         
         guard found else { return nil }
         
-        let now = Date()
-        defer {
-            self.previousANEEnergy = currentEnergy
-            self.previousANERead = now
-        }
-        
-        guard let previousRead = self.previousANERead else { return 0 }
-        let elapsed = now.timeIntervalSince(previousRead)
-        guard elapsed > 0 else { return 0 }
-        return (currentEnergy - self.previousANEEnergy) / elapsed
+        let isLive = liveEnergy > 0
+        return self.aneMeter.power(
+            isLive ? liveEnergy : currentEnergy,
+            at: ProcessInfo.processInfo.systemUptime,
+            batched: CLPCEnergy.isSupportedSystem && !isLive
+        )
     }
 }
 

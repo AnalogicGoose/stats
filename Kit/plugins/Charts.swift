@@ -192,7 +192,7 @@ public class ChartView: NSView {
     }
     
     fileprivate var animationsAllowed: Bool {
-        self.read { self.animationEnabled } && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
+        PopupStyle.animations && self.read { self.animationEnabled } && !NSWorkspace.shared.accessibilityDisplayShouldReduceMotion
     }
     
     fileprivate func onMain(_ block: @escaping () -> Void) {
@@ -505,9 +505,11 @@ public class LineChartView: ChartView {
         if !gradientFill {
             gradientColor = color
         }
+        // menu bar charts are too small for a soft fill
+        let isLarge = self.bounds.height > 40
         let gradient = gradientFill ? NSGradient(colors: [
-            gradientColor.withAlphaComponent(0.5),
-            gradientColor.withAlphaComponent(1.0)
+            color.withAlphaComponent(isLarge ? 0.04 : 0.5),
+            color.withAlphaComponent(isLarge ? 0.35 : 1.0)
         ]) : nil
         
         let offset: CGFloat = 1 / (NSScreen.main?.backingScaleFactor ?? 1)
@@ -567,7 +569,8 @@ public class LineChartView: ChartView {
                 path.line(to: linePoints[i])
             }
             lineColor.set()
-            path.lineWidth = offset
+            path.lineWidth = isLarge ? 1.5 : offset
+            path.lineJoinStyle = .round
             path.stroke()
             
             path = path.copy() as! NSBezierPath
@@ -1469,7 +1472,7 @@ public class ColumnChartView: ChartView {
                 roundedRect: NSRect(x: x, y: 0, width: partitionSize.width, height: partitionSize.height),
                 xRadius: radius, yRadius: radius
             )
-            NSColor.underPageBackgroundColor.withAlphaComponent(0.75).setFill()
+            PopupStyle.track.setFill()
             track.fill()
             track.close()
             
@@ -1482,15 +1485,8 @@ public class ColumnChartView: ChartView {
                     roundedRect: NSRect(x: x, y: 0, width: partitionSize.width, height: h),
                     xRadius: radius, yRadius: radius
                 )
-                if let gradient = NSGradient(colors: [
-                    color.withAlphaComponent(0.5),
-                    color.withAlphaComponent(1.0)
-                ]) {
-                    gradient.draw(in: fill, angle: 90)
-                } else {
-                    color.setFill()
-                    fill.fill()
-                }
+                color.setFill()
+                fill.fill()
                 fill.close()
             }
             

@@ -277,7 +277,7 @@ public class ValueField: NSTextField {
         self.stringValue = value
         self.textColor = .textColor
         self.alignment = .trailing
-        self.font = NSFont.systemFont(ofSize: size, weight: .medium)
+        self.font = NSFont.monospacedDigitSystemFont(ofSize: size, weight: .medium)
         
         self.cell?.usesSingleLineMode = true
     }
@@ -379,48 +379,38 @@ public extension NSBezierPath {
     }
 }
 
+// Marks a view that starts a new section of a popup.
+public protocol SectionTitle: NSView {}
+
+private final class SectionTitleView: NSView, SectionTitle {}
+
+private func sectionTitleLabel(_ title: String) -> NSTextField {
+    let label = NSTextField(labelWithString: title)
+    label.translatesAutoresizingMaskIntoConstraints = false
+    label.alignment = .natural
+    label.font = .systemFont(ofSize: 13, weight: .semibold)
+    label.textColor = .labelColor
+    label.lineBreakMode = .byTruncatingTail
+    return label
+}
+
 public func separatorView(_ title: String, origin: NSPoint = NSPoint(x: 0, y: 0), width: CGFloat = 0, rightInset: CGFloat = 0) -> NSView {
-    let view: NSView = NSView(frame: NSRect(x: origin.x, y: origin.y, width: width, height: 30))
+    let view = SectionTitleView(frame: NSRect(x: origin.x, y: origin.y, width: width, height: Constants.Popup.separatorHeight))
     view.heightAnchor.constraint(equalToConstant: view.bounds.height).isActive = true
     
-    let labelView = NSTextField(labelWithString: title)
-    labelView.translatesAutoresizingMaskIntoConstraints = false
-    labelView.alignment = .center
-    labelView.font = .systemFont(ofSize: 11)
-    labelView.textColor = .secondaryLabelColor
-    labelView.alphaValue = 0.65
-    labelView.setContentHuggingPriority(.required, for: .horizontal)
-    labelView.setContentCompressionResistancePriority(.required, for: .horizontal)
-    
-    let leftLine = NSBox()
-    leftLine.translatesAutoresizingMaskIntoConstraints = false
-    leftLine.boxType = .separator
-    
-    let rightLine = NSBox()
-    rightLine.translatesAutoresizingMaskIntoConstraints = false
-    rightLine.boxType = .separator
-    
-    view.addSubview(leftLine)
+    let labelView = sectionTitleLabel(title)
     view.addSubview(labelView)
-    view.addSubview(rightLine)
-    
-    let gap: CGFloat = 8
     NSLayoutConstraint.activate([
-        labelView.centerXAnchor.constraint(equalTo: view.centerXAnchor),
-        labelView.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-        
-        leftLine.leadingAnchor.constraint(equalTo: view.leadingAnchor),
-        leftLine.trailingAnchor.constraint(equalTo: labelView.leadingAnchor, constant: -gap),
-        leftLine.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-        leftLine.heightAnchor.constraint(equalToConstant: 1),
-        
-        rightLine.leadingAnchor.constraint(equalTo: labelView.trailingAnchor, constant: gap),
-        rightLine.trailingAnchor.constraint(equalTo: view.trailingAnchor, constant: -rightInset),
-        rightLine.centerYAnchor.constraint(equalTo: view.centerYAnchor),
-        rightLine.heightAnchor.constraint(equalToConstant: 1)
+        labelView.leadingAnchor.constraint(equalTo: view.leadingAnchor, constant: Constants.Popup.spacing),
+        labelView.trailingAnchor.constraint(lessThanOrEqualTo: view.trailingAnchor, constant: -rightInset),
+        labelView.centerYAnchor.constraint(equalTo: view.centerYAnchor)
     ])
     
     return view
+}
+
+private func rowTitle(_ title: String) -> String {
+    title.hasSuffix(":") ? String(title.dropLast()) : title
 }
 
 public func popupRow(_ view: NSView? = nil, title: String, value: String, multiline: Bool = false) -> (LabelField, ValueField, NSView) {
@@ -430,6 +420,7 @@ public func popupRow(_ view: NSView? = nil, title: String, value: String, multil
     
     let rowView: NSView = NSView(frame: NSRect(x: 0, y: 0, width: width, height: height))
     
+    let title = rowTitle(title)
     let labelWidth = title.widthOfString(usingFont: .systemFont(ofSize: 12, weight: .regular)) + 4
     let labelView: LabelField = LabelField(frame: NSRect(x: isRTL ? width - labelWidth : 0, y: ((22-16)/2) + ((lines-1)*16), width: labelWidth, height: 16), title)
     let valueView: ValueField = ValueField(frame: NSRect(x: isRTL ? 0 : labelWidth, y: (22-16)/2, width: rowView.frame.width - labelWidth, height: multiline ? 16*lines : 16), value)
@@ -478,6 +469,7 @@ public func portalRow(_ v: NSStackView, title: String, value: String = "", isSel
 public func popupWithColorRow(_ view: NSView, color: NSColor, title: String, value: String) -> (ColorBlock, LabelField, ValueField) {
     let rowView: NSView = NSView(frame: NSRect(x: 0, y: 0, width: view.frame.width, height: 22))
     
+    let title = rowTitle(title)
     let width = rowView.frame.width
     let colorView: ColorBlock = ColorBlock(frame: NSRect(x: isRTL ? width - 13 : 3, y: 6, width: 10, height: 10), color: color)
     let labelWidth = min(180, title.widthOfString(usingFont: .systemFont(ofSize: 13, weight: .regular)) + 5)
@@ -2302,7 +2294,7 @@ public class ColorBlock: NSView {
         
         self.wantsLayer = true
         self.layer?.backgroundColor = (color != nil ? color! : NSColor.lightGray.withAlphaComponent(0.75)).cgColor
-        self.layer?.cornerRadius = 3
+        self.layer?.cornerRadius = 5
         
         if let toolTip {
             self.toolTip = toolTip
@@ -2387,7 +2379,7 @@ public class PopupButton: NSButton {
     }
 }
 
-public class SeparatorView: NSStackView {
+public class SeparatorView: NSStackView, SectionTitle {
     public init(label: String, button: NSView? = nil) {
         super.init(frame: NSRect(x: 0, y: 0, width: 0, height: Constants.Popup.separatorHeight))
         
@@ -2397,43 +2389,18 @@ public class SeparatorView: NSStackView {
         self.spacing = Constants.Popup.margins
         self.translatesAutoresizingMaskIntoConstraints = false
         
-        let labelView: NSTextField = NSTextField(labelWithString: label)
-        labelView.alignment = .center
-        labelView.font = .systemFont(ofSize: 11)
-        labelView.textColor = .secondaryLabelColor
-        labelView.alphaValue = 0.65
-        labelView.setContentHuggingPriority(.required, for: .horizontal)
-        labelView.setContentCompressionResistancePriority(.required, for: .horizontal)
-        
-        let leftLine = self.line()
-        let rightLine = self.line()
-        
-        self.addArrangedSubview(leftLine)
-        self.addArrangedSubview(labelView)
-        self.addArrangedSubview(rightLine)
-        
+        self.edgeInsets.left = Constants.Popup.spacing
+        self.addArrangedSubview(sectionTitleLabel(label))
+        self.addArrangedSubview(NSView())
         if let button {
             self.addArrangedSubview(button)
         }
         
-        NSLayoutConstraint.activate([
-            self.heightAnchor.constraint(equalToConstant: Constants.Popup.separatorHeight),
-            labelView.centerXAnchor.constraint(equalTo: self.centerXAnchor),
-            labelView.centerYAnchor.constraint(equalTo: self.centerYAnchor)
-        ])
+        self.heightAnchor.constraint(equalToConstant: Constants.Popup.separatorHeight).isActive = true
     }
     
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
-    }
-    
-    private func line() -> NSView {
-        let view: NSView = NSView()
-        view.wantsLayer = true
-        view.layer?.backgroundColor = NSColor.separatorColor.cgColor
-        view.setContentHuggingPriority(.defaultLow, for: .horizontal)
-        view.heightAnchor.constraint(equalToConstant: 1).isActive = true
-        return view
     }
 }
 
@@ -2620,12 +2587,12 @@ public class PopupDashboardDetailsRow: NSStackView {
         labels.alignment = .leading
         labels.spacing = 0
         
-        self.valueView.font = .systemFont(ofSize: 12, weight: .semibold)
+        self.valueView.font = .monospacedDigitSystemFont(ofSize: 12, weight: .semibold)
         labels.addArrangedSubview(self.valueView)
         
         if let title {
             let label = NSTextField(labelWithString: title)
-            label.font = .systemFont(ofSize: 8)
+            label.font = .systemFont(ofSize: 9)
             label.textColor = .secondaryLabelColor
             labels.addArrangedSubview(label)
         }
