@@ -1,59 +1,98 @@
-# Stats
+<p align="center">
+  <img src=".github/assets/banner.svg" alt="Stats: your Mac, live in the menu bar" width="100%">
+</p>
 
-<a href="https://github.com/exelban/stats/releases"><p align="center"><img src="https://cdn.mac-stats.com/assets/icon.png" width="120"></p></a>
+<p align="center">
+  <img src="https://img.shields.io/badge/macOS-12%2B-1b1b1f" alt="macOS 12 or newer">
+  <img src="https://img.shields.io/badge/Swift-AppKit-d9553f" alt="Swift and AppKit">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-MIT-4a7df0" alt="MIT license"></a>
+</p>
 
-[![Stats](https://cdn.mac-stats.com/assets/images/menus.png)](https://github.com/exelban/stats/releases)
-[![Stats](https://cdn.mac-stats.com/assets/images/popups.png)](https://github.com/exelban/stats/releases)
+A fork of [Stats](https://github.com/exelban/stats), the macOS system monitor by [Serhiy Mytrovtsiy](https://github.com/exelban), with a control panel, fan curves, Liquid Glass popups and CPU power that works on macOS 27.
 
-macOS system monitor in your menu bar
+> [!NOTE]
+> This is an independent fork. For the official app, its releases and its support, go to [exelban/stats](https://github.com/exelban/stats).
+
+## Control panel
+
+<img src=".github/assets/panel.gif" alt="The control panel opens the fan curve and its points are dragged" width="360" align="right">
+
+One menu bar icon for the things you change all day, inspired by [G-Helper](https://github.com/seerge/g-helper) and laid out like Control Center.
+
+- **Power mode:** Low, Automatic or High Power, always read live from macOS
+- **Fans:** Automatic, your own curve or full speed
+- **Keep Awake:** 1 hour, 4 hours or always
+- **Charge limit:** 80% to 100%
+- **Screen:** refresh rate, brightness, Dark Mode, Night Shift and True Tone
+- **Keyboard light:** brightness and automatic mode
+- **At a glance:** CPU, GPU, RAM, temperature, fan speed and power draw
+
+The refresh rate can follow the charger: 60 Hz on battery, 120 Hz when plugged in.
+
+<br clear="right">
+
+## Fan curves
+
+<p align="center">
+  <img src=".github/assets/fans.svg" alt="The fan curve changes between the Quiet and the Cool preset" width="100%">
+</p>
+
+Every power mode has its own fan setting. When you allow fan control, Low Power starts with the Quiet curve and High Power with the Cool curve, while Automatic leaves the fans to macOS.
+
+- **Gradual:** the fans start slowly and never jump to full speed
+- **Response:** Relaxed, Normal or Quick
+- **Protected:** from 80°C the fans can't run slower than the red area, whatever the curve says
+- **Failsafe:** macOS gets the fans back when Stats quits, crashes or stops responding
+
+> [!WARNING]
+> Fan control changes how your Mac cools itself, and you use it at your own risk. It has been tested only on a 14-inch MacBook Pro with M5 Pro. Don't run it together with another fan control app.
+
+## Popups on glass
+
+<p align="center">
+  <img src=".github/assets/cpu.gif" alt="The CPU popup while the load rises" width="260" valign="top">
+  <img src=".github/assets/ram.png" alt="The RAM popup" width="260" valign="top">
+  <img src=".github/assets/gpu.png" alt="The GPU popup" width="260" valign="top">
+</p>
+
+Every popup is made of floating tiles that follow the Liquid Glass setting of macOS 26 and newer. Glass uses more GPU while something moves behind a popup. For the lightest look, turn off **Translucent popups** in the settings.
+
+## CPU power that works
+
+On macOS 27 the counter that Stats used updates only every few minutes for third-party apps, so CPU power showed 0 W. This fork reads a live one, without administrator rights. In two five-minute runs on an M5 Pro it matched Apple's `powermetrics`:
+
+| | This fork | powermetrics |
+|---|---|---|
+| Run 1 | 7.46 W | 7.48 W |
+| Run 2 | 2.62 W | 2.61 W |
+
+Other chips are supported but not verified yet.
+
+## Everything else from Stats
+
+CPU, GPU, memory, disk, network, battery, sensors, Bluetooth devices and world clocks, all in the menu bar.
 
 ## Installation
-### Manual
-You can download the latest version [here](https://github.com/exelban/stats/releases/latest/download/Stats.dmg).
-This will download a file called `Stats.dmg`. Open it and move the app to the application folder.
 
-### Homebrew
-To install it using Homebrew, open the Terminal app and type:
+There are no ready-made downloads yet, so build it with Xcode 26 or newer (tested with 27.2):
+
 ```bash
-brew install stats
+git clone https://github.com/AnalogicGoose/stats.git
+cd stats
+xcodebuild -project Stats.xcodeproj -scheme Stats -configuration Release -derivedDataPath build CODE_SIGN_IDENTITY=- CODE_SIGNING_REQUIRED=NO DEVELOPMENT_TEAM=
+ditto build/Build/Products/Release/Stats.app /Applications/Stats.app
 ```
 
-### Headless (SSH)
-To install Stats remotely over SSH and set it up as a remote monitoring agent, run:
-```bash
-curl -fsSL https://cdn.mac-stats.com/install.sh | bash
-```
-The script installs the app, enables the Remote module and prints a URL with an authorization code - open it on any device and sign in to your System Stats account to authorize the machine. After that Stats starts streaming metrics to your account and is registered to launch automatically at login and restart if it stops.
-The Mac needs an active user session (a locked screen is fine) to run the app; on a fully headless machine Stats will start at the next login.
+This replaces the official app if it is installed, and both use the same settings. `brew install stats` installs the official version, not this fork.
 
-### Uninstall
-Run the uninstall script bundled with the app (requires administrator privileges to remove the SMC helper):
-```bash
-sh /Applications/Stats.app/Contents/Resources/Scripts/uninstall.sh
-```
+Changing the power mode and controlling the fans ask for an administrator password once. Both permissions can be removed in the settings. Turn them off there before you delete the app.
 
-### Legacy version
-Legacy version for older systems could be found [here](https://mac-stats.com/downloads).
+### Known limits
 
-## Requirements
-Stats is supported on macOS 12 (Monterey) and newer.
-Beta versions of macOS are not supported - only stable releases.
+- The macOS widgets and the older fan controls in the Sensors popup need a build signed with a paid Apple Developer ID.
+- Stats has to be running for a fan curve to work.
 
-## Features
-Stats is an application that allows you to monitor your macOS system.
-
- - CPU utilization
- - GPU utilization
- - Memory usage
- - Disk utilization
- - Network usage
- - Battery level
- - Fan's control (not maintained)
- - Sensors information (Temperature/Voltage/Power)
- - Bluetooth devices
- - Multiple time zone clock
-
-## FAQs
+## FAQ
 
 ### How do you change the order of the menu bar icons?
 macOS decides the order of the menu bar items not `Stats` - it may change after the first reboot after installing Stats.
@@ -69,95 +108,28 @@ macOS 26 introduced a new privacy control under System Settings → Menu Bar. Ap
 
 **Solution:** open **System Settings → Menu Bar** and toggle **Stats** ON.
 
-### Desktop widgets not showing the data
-Due to a problem with high data load in the system process (`chronod`) responsible for communication between the app and widgets, communication is disabled by default on the Stats side. To enable it, the `macOS widgets` option must be enabled in the Stats settings. More details you can find [here](https://github.com/exelban/stats/issues/2733).
-
-**Solution:** open **Stats Settings** and toggle **macOS widgets** ON.
-
 ### Wi-Fi network name shows Unknown
 macOS requires Location Services permission to read the Wi-Fi network name. If access for Stats is disabled, the network name may show as `Unknown` without a permission popup.
 
 **Solution:** open **System Settings → Privacy & Security → Location Services**, make sure Location Services is enabled, and toggle **Stats** ON. Then quit and reopen Stats.
 
-### How to reduce energy impact or CPU usage of Stats?
-Stats tries to be efficient as it's possible. But reading some data periodically is not a cheap task. Each module has its own "price". So, if you want to reduce energy impact from the Stats you need to disable some Stats modules. The most inefficient modules are Sensors and Bluetooth. Disabling these modules could reduce CPU usage and power efficiency by up to 50% in some cases.
-
-### Fan control
-Fan control is in legacy mode. It does not receive any updates or fixes. It's not dropped from the app just because in the old Macs it works pretty acceptable. I'm open to accepting fixed or improvements (via PR) for this feature in case someone would like to help with that. But have no option and time to provide support for this feature.
-
 ### Sensors show incorrect CPU/GPU core count
 CPU/GPU sensors are simply thermal zones (sensors) on the CPU/GPU. They have no relation to the number of cores or specific cores.
 For example, a CPU is typically divided into two clusters: efficiency and performance. Each cluster contains multiple temperature sensors, and Stats simply displays these sensors. However, "CPU Efficient Core 1" does not represent the temperature of a single efficient core—it only indicates one of the temperature sensors within the efficiency core cluster.
-Additionally, with each new SoC, Apple changes the sensor keys. As a result, it takes time to determine which SMC values correspond to the appropriate sensors. If anyone knows how to accurately match the sensors for Apple Silicon, please contact me.
+Additionally, with each new SoC, Apple changes the sensor keys. As a result, it takes time to determine which SMC values correspond to the appropriate sensors.
 
-### App crash – what to do?
-First, ensure that you are using the latest version of Stats. There is a high chance that a fix preventing the crash has already been released. If you are already running the latest version, search both [open and closed issues](https://github.com/exelban/stats/issues?q=is%3Aissue). If the crash has already been reported, add new diagnostic information to the existing issue when comments are open instead of opening a duplicate. Otherwise, use the [bug report form](https://github.com/exelban/stats/issues/new?template=bug_report.yml) and include your Mac model, chip, macOS version and build, Stats version, steps to reproduce, and the complete crash report from Console.
+### What does Stats send over the network?
+Stats does not collect any telemetry or analytics. It requests only:
 
-### Why my issue was closed without any response?
-Most probably because it's a duplicated issue and there is an answer to the question, report, or proposition. Please use a search by closed issues to get an answer.
-So, if your issue was closed without any response, most probably it already has a response.
+- `api.github.com` to check this repository for updates
+- `ip.mac-stats.com` to show your public IP address in the Network module
+- the System Stats service of the original project, only if you turn on the Remote module
 
-### External API
-Stats does not collect any telemetry or analytics. The only external requests it makes are to the following APIs:
+## Credits
 
-- https://api.mac-stats.com – For update checks
-- https://ip.mac-stats.com – For retrieving the public IPv4 and IPv6 addresses
-- https://api.github.com – Fallback for update checks
-
-If you have concerns about these requests, you can block these servers with a network filtering app such as Little Snitch. This disables update checks and prevents the Network module from displaying your public IP address.
-
-### How to contribute to the project?
-If you want to develop a new feature, or you've found something that doesn't work, the first step is to open an issue so the feature or problem can be discussed. Pull requests should only be opened for existing issues and after discussion; otherwise, they may be closed automatically. There are a few cases where this can be skipped: language changes, and contributors who have already made significant contributions and whose implementations align well with the project.
-
-## Open source, but not open contribution
-Stats is an open-source project: the full source code is available under the MIT license, and you are free to read it, learn from it, fork it, and build your own version of the app.
-
-However, it is not an open-contribution project. Stats is developed and maintained by a single person, and keeping the project stable and coherent takes priority over accepting every proposed change. Reviewing external code, testing it across different Macs and macOS versions, and maintaining it afterward often takes more time than writing it in the first place.
-
-For that reason, unsolicited pull requests are generally not accepted and may be closed without review. If you want to change or add something, please open an issue first so it can be discussed. The exceptions are translations and language fixes, which are always welcome, and contributions from people who have already made significant contributions to the project.
-
-The best ways to support the project are reporting bugs, improving translations, and proposing ideas through issues.
-
-## Supported languages
-- English
-- Polski
-- Українська
-- Русский
-- 中文 (简体) (thanks to [chenguokai](https://github.com/chenguokai), [Tai-Zhou](https://github.com/Tai-Zhou), and [Jerry](https://github.com/Jerry23011))
-- Türkçe (thanks to [yusufozgul](https://github.com/yusufozgul) and [setanarut](https://github.com/setanarut))
-- 한국어 (thanks to [escapeanaemia](https://github.com/escapeanaemia) and [iamhslee](https://github.com/iamhslee))
-- German (thanks to [natterstefan](https://github.com/natterstefan) and [aneitel](https://github.com/aneitel))
-- 中文 (繁體) (thanks to [iamch15542](https://github.com/iamch15542) and [jrthsr700tmax](https://github.com/jrthsr700tmax))
-- Spanish (thanks to [jcconca](https://github.com/jcconca))
-- Vietnamese (thanks to [HXD.VN](https://github.com/xuandung38))
-- French (thanks to [RomainLt](https://github.com/RomainLt))
-- Italian (thanks to [gmcinalli](https://github.com/gmcinalli))
-- Portuguese (Brazil) (thanks to [marcelochaves95](https://github.com/marcelochaves95) and [pedroserigatto](https://github.com/pedroserigatto))
-- Norwegian Bokmål (thanks to [rubjo](https://github.com/rubjo))
-- 日本語 (thanks to [treastrain](https://github.com/treastrain))
-- Portuguese (Portugal) (thanks to [AdamModus](https://github.com/AdamModus))
-- Czech (thanks to [mpl75](https://github.com/mpl75))
-- Magyar (thanks to [moriczr](https://github.com/moriczr))
-- Bulgarian (thanks to [zbrox](https://github.com/zbrox))
-- Romanian (thanks to [razluta](https://github.com/razluta))
-- Dutch (thanks to [ngohungphuc](https://github.com/ngohungphuc))
-- Hrvatski (thanks to [milotype](https://github.com/milotype))
-- Danish (thanks to [casperes1996](https://github.com/casperes1996) and [aleksanderbl29](https://github.com/aleksanderbl29))
-- Catalan (thanks to [davidalonso](https://github.com/davidalonso))
-- Indonesian (thanks to [yooody](https://github.com/yooody))
-- Hebrew (thanks to [BadSugar](https://github.com/BadSugar))
-- Slovenian (thanks to [zigapovhe](https://github.com/zigapovhe))
-- Greek (thanks to [sudoxcess](https://github.com/sudoxcess) and [vaionicle](https://github.com/vaionicle))
-- Persian (thanks to [ShawnAlisson](https://github.com/ShawnAlisson))
-- Slovenský (thanks to [martinbernat](https://github.com/martinbernat))
-- Thai (thanks to [apiphoomchu](https://github.com/apiphoomchu))
-- Estonian (thanks to [postylem](https://github.com/postylem))
-- Hindi (thanks to [patiljignesh](https://github.com/patiljignesh))
-- Finnish (thanks to [eightscrow](https://github.com/eightscrow))
-- Bengali (thanks to [adnan29979](https://github.com/adnan29979))
-- Tamil (thanks to [sabapathy7](https://github.com/sabapathy7))
-
-You can help by adding a new language or improving the existing translation.
+- [Stats](https://github.com/exelban/stats) by Serhiy Mytrovtsiy and its contributors. Nearly everything here stands on their work.
+- [G-Helper](https://github.com/seerge/g-helper) for the ideas behind the control panel and the values behind the fan presets. No code was copied.
 
 ## License
-[MIT License](https://github.com/exelban/stats/blob/master/LICENSE)
+
+[MIT](LICENSE)

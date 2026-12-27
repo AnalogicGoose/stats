@@ -2208,9 +2208,8 @@
 				"$(SRCROOT)/Kit/scripts/generate-menu-bar-icon.sh",
 				"$(SRCROOT)/Stats/Supporting Files/Stats.icon",
 				"$(SRCROOT)/Stats/Supporting Files/Stats.icon/icon.json",
-				"$(SRCROOT)/Stats/Supporting Files/Stats.icon/Assets/grid.svg",
-				"$(SRCROOT)/Stats/Supporting Files/Stats.icon/Assets/wave-blue.svg",
-				"$(SRCROOT)/Stats/Supporting Files/Stats.icon/Assets/wave-red.svg",
+				"$(SRCROOT)/Stats/Supporting Files/Stats.icon/Assets/goose.svg",
+				"$(SRCROOT)/Stats/Supporting Files/Stats.icon/Assets/waves.png",
 			);
 			name = "Generate menu bar icon";
 			outputFileListPaths = (
