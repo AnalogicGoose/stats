@@ -14,6 +14,9 @@ import Kit
 
 internal class Popup: PopupWrapper {
     private var list: [String: NSView] = [:]
+    private var summary: [(row: PopupDashboardDetailsRow, value: ([Sensor_p]) -> String?)] = []
+    private var folders: [SensorFolderView] = []
+    private var openedFolders: Set<String> = []
     private var chartHistory: [String: LineChartData] = [:]
     private var fanViews: [String: FanView] = [:]
     
@@ -88,6 +91,8 @@ internal class Popup: PopupWrapper {
     public override func unloadContent() {
         self.fanViews.values.forEach { $0.unloadContent() }
         self.list.removeAll()
+        self.summary.removeAll()
+        self.folders.removeAll()
     }
     
     internal func setup(_ values: [Sensor_p]? = nil, reload: Bool = false) {
@@ -110,12 +115,18 @@ internal class Popup: PopupWrapper {
         }
         guard self.contentLoaded else { return }
         self.list.removeAll()
+        self.summary.removeAll()
+        self.folders.removeAll()
         var sensors = values
         if !self.unknownSensorsState {
             sensors = sensors.filter({ $0.group != .unknown })
         }
         
         self.subviews.forEach({ $0.removeFromSuperview() })
+        
+        if let summary = self.initSummary(values.filter { $0.popupState }) {
+            self.addSection(summary)
+        }
         
         if !fans.isEmpty {
             let separator = SeparatorView(
@@ -174,14 +185,23 @@ internal class Popup: PopupWrapper {
             
             self.addArrangedSubview(separatorView(localizedString(typ.rawValue), width: Constants.Popup.width))
             groups.forEach { (group: SensorGroup) in
-                filtered.filter{ $0.group == group }.forEach { (s: Sensor_p) in
+                let list = filtered.filter{ $0.group == group }
+                let families = Dictionary(grouping: list, by: { SensorFolderView.family($0.name) ?? "" })
+                list.forEach { (s: Sensor_p) in
                     let history = self.chartHistory[s.key] ?? LineChartData(capacity: 120)
                     self.chartHistory[s.key] = history
+                    
+                    var folder: SensorFolderView? = nil
+                    if let name = SensorFolderView.family(s.name), let family = families[name], family.count >= SensorFolderView.minimum {
+                        let id = "\(typ.rawValue)_\(name)"
+                        folder = self.folders.first(where: { $0.id == id }) ?? self.addFolder(id, name: name, sensors: family)
+                    }
                     let sensor = SensorView(s, width: Constants.Popup.width, history: history) { [weak self] in
                         self?.resizeToFitContent()
                     }
                     self.addArrangedSubview(sensor)
                     self.list[s.key] = sensor
+                    folder?.add(sensor)
                 }
             }
         }
@@ -208,7 +228,48 @@ internal class Popup: PopupWrapper {
         })
     }
     
+    // the readings that matter most, without a search through the list
+    private func initSummary(_ values: [Sensor_p]) -> NSView? {
+        let sensor = { (keys: [String], type: SensorType) -> (([Sensor_p]) -> String?)? in
+            guard let key = keys.first(where: { key in values.contains(where: { $0.key == key && $0.type == type }) }) else { return nil }
+            return { $0.first(where: { $0.key == key })?.formattedValue }
+        }
+        let items: [(icon: String, title: String, value: (([Sensor_p]) -> String?)?)] = [
+            ("cpu", localizedString("Hottest CPU"), sensor(["Hottest CPU", "Average CPU"], .temperature)),
+            ("square.stack.3d.up", localizedString("Hottest GPU"), sensor(["Hottest GPU", "Average GPU"], .temperature)),
+            ("bolt.fill", localizedString("System Total"), sensor(["PSTR", "Average System Total"], .power)),
+            ("fanblades.fill", localizedString("Fastest fan"), !values.contains(where: { $0 is Fan }) ? nil : {
+                $0.compactMap { $0 as? Fan }.max(by: { $0.value < $1.value }).map { "\(Int($0.value)) RPM" }
+            })
+        ]
+        self.summary = items.compactMap { item in
+            guard let value = item.value else { return nil }
+            return (PopupDashboardDetailsRow(icon: item.icon, title: item.title, dafaultValue: value(values) ?? "–"), value)
+        }
+        return self.summary.isEmpty ? nil : PopupDashboard(details: self.summary.map { $0.row })
+    }
+    
+    private func addFolder(_ id: String, name: String, sensors: [Sensor_p]) -> SensorFolderView {
+        let view = SensorFolderView(id: id, name: name, sensors: sensors, width: Constants.Popup.width, isOpen: self.openedFolders.contains(id)) { [weak self] isOpen in
+            if isOpen {
+                self?.openedFolders.insert(id)
+            } else {
+                self?.openedFolders.remove(id)
+            }
+            self?.resizeToFitContent()
+        }
+        self.addArrangedSubview(view)
+        self.folders.append(view)
+        return view
+    }
+    
     private func renderSensors(_ values: [Sensor_p]) {
+        self.summary.forEach { item in
+            if let value = item.value(values) {
+                item.row.valueView.stringValue = value
+            }
+        }
+        self.folders.forEach { $0.update(values) }
         values.forEach { (s: Sensor_p) in
             switch self.list[s.key] {
             case let fan as FanView:
@@ -297,6 +358,98 @@ internal class Popup: PopupWrapper {
     @objc private func toggleFanControl() {
         self.fanControlState = !self.fanControlState
         NotificationCenter.default.post(name: .toggleFanControl, object: nil, userInfo: ["state": self.fanControlState])
+    }
+}
+
+// MARK: - Sensor folder
+
+// One row with the range of numbered sensors ("CPU super core 1", "CPU super core 2"...), a click shows all of them.
+private class SensorFolderView: NSView {
+    fileprivate static let minimum = 3
+    
+    fileprivate let id: String
+    
+    private let keys: Set<String>
+    private var sensors: [NSView] = []
+    private var isOpen: Bool
+    private let callback: (Bool) -> Void
+    
+    private let arrow = NSImageView()
+    private let valueView: ValueField
+    
+    // the name without its number, nil when there is no number
+    fileprivate static func family(_ name: String) -> String? {
+        guard let space = name.lastIndex(of: " "), Int(name[name.index(after: space)...]) != nil else { return nil }
+        return String(name[..<space])
+    }
+    
+    init(id: String, name: String, sensors: [Sensor_p], width: CGFloat, isOpen: Bool, callback: @escaping (Bool) -> Void) {
+        self.id = id
+        self.keys = Set(sensors.map { $0.key })
+        self.isOpen = isOpen
+        self.callback = callback
+        self.valueView = ValueField(frame: NSRect(x: width - 120, y: 3, width: 120, height: 16), "")
+        
+        super.init(frame: NSRect(x: 0, y: 0, width: width, height: 22))
+        NSLayoutConstraint.activate([
+            self.heightAnchor.constraint(equalToConstant: 22),
+            self.widthAnchor.constraint(equalToConstant: width)
+        ])
+        
+        let label = LabelField(frame: NSRect(x: 0, y: 3, width: 10, height: 16), name)
+        label.sizeToFit()
+        label.setFrameSize(NSSize(width: min(label.frame.width, width - 90), height: 16))
+        self.arrow.frame = NSRect(x: label.frame.maxX + 3, y: 5, width: 12, height: 12)
+        self.arrow.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 8, weight: .bold)
+        self.arrow.contentTintColor = PopupStyle.secondaryText
+        [label, self.arrow, self.valueView].forEach { self.addSubview($0) }
+        
+        self.setAccessibilityElement(true)
+        self.setAccessibilityRole(.disclosureTriangle)
+        self.setAccessibilityLabel(name)
+        self.update(sensors)
+        self.updateState()
+    }
+    
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+    
+    override var mouseDownCanMoveWindow: Bool { false }
+    
+    fileprivate func add(_ view: NSView) {
+        self.sensors.append(view)
+        view.isHidden = !self.isOpen
+    }
+    
+    fileprivate func update(_ values: [Sensor_p]) {
+        let values = values.filter { self.keys.contains($0.key) }.sorted { $0.localValue < $1.localValue }
+        guard let min = values.first?.formattedValue, let max = values.last?.formattedValue else { return }
+        let number = min.prefix(while: { $0.isNumber || $0 == "." || $0 == "," || $0 == "-" })
+        let value = min == max || number.isEmpty ? max : "\(number)–\(max)"
+        self.valueView.stringValue = value
+        self.setAccessibilityValue(value)
+    }
+    
+    private func updateState() {
+        self.arrow.image = NSImage(systemSymbolName: self.isOpen ? "chevron.down" : "chevron.right", accessibilityDescription: nil)
+        self.setAccessibilityExpanded(self.isOpen)
+        self.sensors.forEach { $0.isHidden = !self.isOpen }
+    }
+    
+    private func toggle() {
+        self.isOpen.toggle()
+        self.updateState()
+        self.callback(self.isOpen)
+    }
+    
+    override func mouseDown(with event: NSEvent) {
+        self.toggle()
+    }
+    
+    override func accessibilityPerformPress() -> Bool {
+        self.toggle()
+        return true
     }
 }
 
@@ -424,6 +577,8 @@ internal class ValueSensorView: NSStackView {
     public func update(_ value: String) {
         self.valueView.stringValue = value
     }
+    
+    override var mouseDownCanMoveWindow: Bool { !self.isToggleable }
     
     override func mouseDown(with theEvent: NSEvent) {
         guard self.isToggleable else { return }
@@ -680,7 +835,7 @@ internal class FanView: NSStackView {
         button.wantsLayer = true
         button.layer?.backgroundColor = NSColor.clear.cgColor
         button.attributedTitle = NSAttributedString(string: localizedString("Install fan helper"), attributes: [
-            .foregroundColor: NSColor.secondaryLabelColor,
+            .foregroundColor: PopupStyle.secondaryText,
             .font: NSFont.systemFont(ofSize: 11, weight: .semibold)
         ])
         button.action = #selector(self.installHelper)
@@ -781,7 +936,7 @@ internal class FanView: NSStackView {
         
         let valueField: NSTextField = TextView()
         valueField.font = NSFont.systemFont(ofSize: 11, weight: .light)
-        valueField.textColor = .secondaryLabelColor
+        valueField.textColor = PopupStyle.secondaryText
         valueField.alignment = .center
         valueField.setContentHuggingPriority(.defaultLow, for: .horizontal)
         valueField.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -838,7 +993,7 @@ internal class FanView: NSStackView {
             self.addArrangedSubview(view)
         } else {
             self.sliderValueField?.stringValue = ""
-            self.sliderValueField?.textColor = .secondaryLabelColor
+            self.sliderValueField?.textColor = PopupStyle.secondaryText
             self.minBtn?.state = .off
             self.maxBtn?.state = .off
             view.removeFromSuperview()
@@ -851,7 +1006,7 @@ internal class FanView: NSStackView {
     
     private func setSpeed(value: Int, then: @escaping () -> Void = {}) {
         self.sliderValueField?.stringValue = "\(value) RPM"
-        self.sliderValueField?.textColor = .secondaryLabelColor
+        self.sliderValueField?.textColor = PopupStyle.secondaryText
         self.fan.customSpeed = value
         
         self.debouncer?.cancel()
@@ -1292,7 +1447,7 @@ private class ModeSwitch: NSStackView {
         button.layer?.cornerRadius = Constants.Popup.radius
         button.layer?.backgroundColor = NSColor.clear.cgColor
         button.attributedTitle = NSAttributedString(string: localizedString("Automatic"), attributes: [
-            .foregroundColor: NSColor.secondaryLabelColor,
+            .foregroundColor: PopupStyle.secondaryText,
             .font: NSFont.systemFont(ofSize: 11, weight: .semibold)
         ])
         return button
@@ -1306,7 +1461,7 @@ private class ModeSwitch: NSStackView {
         button.layer?.cornerRadius = Constants.Popup.radius
         button.layer?.backgroundColor = NSColor.clear.cgColor
         button.attributedTitle = NSAttributedString(string: localizedString("Manual"), attributes: [
-            .foregroundColor: NSColor.secondaryLabelColor,
+            .foregroundColor: PopupStyle.secondaryText,
             .font: NSFont.systemFont(ofSize: 11, weight: .semibold)
         ])
         return button

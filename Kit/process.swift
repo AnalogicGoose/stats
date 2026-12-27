@@ -173,7 +173,7 @@ public class ProcessView: NSStackView {
         self.killView.translatesAutoresizingMaskIntoConstraints = false
         self.killView.imageScaling = .scaleNone
         self.killView.image = iconFromSymbol(name: "xmark", scale: .small)
-        self.killView.contentTintColor = .secondaryLabelColor
+        self.killView.contentTintColor = PopupStyle.secondaryText
         self.killView.isBordered = false
         self.killView.action = #selector(self.kill)
         self.killView.target = self

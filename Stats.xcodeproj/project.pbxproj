@@ -7,6 +7,11 @@
 	objects = {
 
 /* Begin PBXBuildFile section */
+		AC27C2D02EF0000200000008 /* Fans.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC27C2D02EF0000200000009 /* Fans.swift */; };
+		AC27C2D02EF0000200000001 /* fans.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC27C2D02EF0000200000004 /* fans.swift */; };
+		AC27C2D02EF0000200000002 /* fans.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC27C2D02EF0000200000004 /* fans.swift */; };
+		AC27C2D02EF0000200000003 /* hardware.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC27C2D02EF0000200000005 /* hardware.swift */; };
+		AC27C2D02EF0000200000006 /* FanControl.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC27C2D02EF0000200000007 /* FanControl.swift */; };
 		AC27C0D02EF0000100000001 /* SystemControls.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC27C0D02EF0000200000001 /* SystemControls.swift */; };
 		AC27C0D02EF0000100000002 /* ControlPanel.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC27C0D02EF0000200000002 /* ControlPanel.swift */; };
 		AC27C0D02EF0000100000003 /* ControlPanelView.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC27C0D02EF0000200000003 /* ControlPanelView.swift */; };
@@ -30,6 +35,7 @@
 		5C2229AB29CCB53E00F00E69 /* config.plist in Resources */ = {isa = PBXBuildFile; fileRef = 5C2229AA29CCB53E00F00E69 /* config.plist */; };
 		5C2229AF29CDC08700F00E69 /* settings.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C2229AE29CDC08700F00E69 /* settings.swift */; };
 		5C2229B029CDFBF600F00E69 /* Kit.framework in Frameworks */ = {isa = PBXBuildFile; fileRef = 9A2846F72666A9CC00EC1F6D /* Kit.framework */; };
+		AC27C2D02EF0000100000001 /* tiles.swift in Sources */ = {isa = PBXBuildFile; fileRef = AC27C2D02EF0000100000002 /* tiles.swift */; };
 		5C2229B829CE3F3300F00E69 /* popup.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C2229B729CE3F3300F00E69 /* popup.swift */; };
 		5C2229BD29CF685A00F00E69 /* header.h in Headers */ = {isa = PBXBuildFile; fileRef = 5C2229BB29CF66B100F00E69 /* header.h */; };
 		5C23BC0229A0102500DBA990 /* portal.swift in Sources */ = {isa = PBXBuildFile; fileRef = 5C23BC0129A0102500DBA990 /* portal.swift */; };
@@ -543,6 +549,10 @@
 /* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
+		AC27C2D02EF0000200000009 /* Fans.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = Fans.swift; sourceTree = "<group>"; };
+		AC27C2D02EF0000200000004 /* fans.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = fans.swift; sourceTree = "<group>"; };
+		AC27C2D02EF0000200000005 /* hardware.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = hardware.swift; sourceTree = "<group>"; };
+		AC27C2D02EF0000200000007 /* FanControl.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = FanControl.swift; sourceTree = "<group>"; };
 		AC27C0D02EF0000200000001 /* SystemControls.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = SystemControls.swift; sourceTree = "<group>"; };
 		AC27C0D02EF0000200000002 /* ControlPanel.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlPanel.swift; sourceTree = "<group>"; };
 		AC27C0D02EF0000200000003 /* ControlPanelView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ControlPanelView.swift; sourceTree = "<group>"; };
@@ -570,6 +580,7 @@
 		5C2229A829CCB41900F00E69 /* main.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = main.swift; sourceTree = "<group>"; };
 		5C2229AA29CCB53E00F00E69 /* config.plist */ = {isa = PBXFileReference; lastKnownFileType = text.plist.xml; path = config.plist; sourceTree = "<group>"; };
 		5C2229AE29CDC08700F00E69 /* settings.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = settings.swift; sourceTree = "<group>"; };
+		AC27C2D02EF0000100000002 /* tiles.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = tiles.swift; sourceTree = "<group>"; };
 		5C2229B729CE3F3300F00E69 /* popup.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = popup.swift; sourceTree = "<group>"; };
 		5C2229BB29CF66B100F00E69 /* header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = header.h; sourceTree = "<group>"; };
 		5C23BC0129A0102500DBA990 /* portal.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = portal.swift; sourceTree = "<group>"; };
@@ -963,6 +974,7 @@
 			isa = PBXGroup;
 			children = (
 				AC27C0D02EF0000200000001 /* SystemControls.swift */,
+				AC27C2D02EF0000200000007 /* FanControl.swift */,
 				AC27C0D02EF0000200000002 /* ControlPanel.swift */,
 				AC27C0D02EF0000200000003 /* ControlPanelView.swift */,
 			);
@@ -1177,6 +1189,7 @@
 			children = (
 				9A2847742666AA5000EC1F6D /* module.swift */,
 				9A2847762666AA5000EC1F6D /* popup.swift */,
+				AC27C2D02EF0000100000002 /* tiles.swift */,
 				9A2847782666AA5000EC1F6D /* widget.swift */,
 				9A2847772666AA5000EC1F6D /* reader.swift */,
 				9A2847752666AA5000EC1F6D /* window.swift */,
@@ -1341,6 +1354,7 @@
 		9AAC5E2B280ACC120043D892 /* Tests */ = {
 			isa = PBXGroup;
 			children = (
+				AC27C2D02EF0000200000009 /* Fans.swift */,
 				9AAC5E2E280ACC120043D892 /* Info.plist */,
 				9AAC5E40280ACC210043D892 /* RAM.swift */,
 				369463B2B7EA4AF0A895A9B6 /* Kit.swift */,
@@ -1388,6 +1402,8 @@
 				5CFE492829264DF1000F2856 /* Helper */,
 				9ADE6FDA265D032100D2FBA8 /* main.swift */,
 				9ADE7038265D059000D2FBA8 /* smc.swift */,
+				AC27C2D02EF0000200000004 /* fans.swift */,
+				AC27C2D02EF0000200000005 /* hardware.swift */,
 			);
 			path = SMC;
 			sourceTree = "<group>";
@@ -2293,6 +2309,7 @@
 				9A81C74D24499C7000825D92 /* AppSettings.swift in Sources */,
 				5C21D80B296C7B81005BA16D /* CombinedView.swift in Sources */,
 				AC27C0D02EF0000100000001 /* SystemControls.swift in Sources */,
+				AC27C2D02EF0000200000006 /* FanControl.swift in Sources */,
 				AC27C0D02EF0000100000002 /* ControlPanel.swift in Sources */,
 				AC27C0D02EF0000100000003 /* ControlPanelView.swift in Sources */,
 				9A83526F2889A03100791BAC /* Setup.swift in Sources */,
@@ -2311,6 +2328,8 @@
 				9A2847612666AA2700EC1F6D /* PieChart.swift in Sources */,
 				9A2847672666AA2700EC1F6D /* BarChart.swift in Sources */,
 				9A28477B2666AA5000EC1F6D /* popup.swift in Sources */,
+				AC27C2D02EF0000100000001 /* tiles.swift in Sources */,
+				AC27C2D02EF0000200000001 /* fans.swift in Sources */,
 				5C038CF62D86EE8A00516809 /* SystemStats.swift in Sources */,
 				9A2848202666AB3600EC1F6D /* types.swift in Sources */,
 				9A28481E2666AB3600EC1F6D /* extensions.swift in Sources */,
@@ -2422,6 +2441,7 @@
 			files = (
 				9AAC5E41280ACC210043D892 /* RAM.swift in Sources */,
 				4A05F9BD83C04F70BFFF7F37 /* Kit.swift in Sources */,
+				AC27C2D02EF0000200000008 /* Fans.swift in Sources */,
 				8B3025000000000000000001 /* Bluetooth.swift in Sources */,
 				8B3679000000000000000002 /* Disk.swift in Sources */,
 			);
@@ -2446,6 +2466,8 @@
 			files = (
 				9ADE6FDB265D032100D2FBA8 /* main.swift in Sources */,
 				9ADE7039265D059000D2FBA8 /* smc.swift in Sources */,
+				AC27C2D02EF0000200000002 /* fans.swift in Sources */,
+				AC27C2D02EF0000200000003 /* hardware.swift in Sources */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};

@@ -100,6 +100,7 @@ class AppDelegate: NSObject, NSApplicationDelegate, UNUserNotificationCenterDele
     
     func applicationWillTerminate(_ aNotification: Notification) {
         self.popupHotKeys = nil
+        FanControl.shared.stop()
         modules.forEach{ $0.terminate() }
         DB.shared.flush()
         SystemStats.shared.terminate()

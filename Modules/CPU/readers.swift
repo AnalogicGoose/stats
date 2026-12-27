@@ -230,7 +230,7 @@ public class ProcessReader: Reader<[TopProcess]> {
 }
 
 public class TemperatureReader: Reader<Double> {
-    var list: [String] = []
+    public private(set) var list: [String] = []
     
     public override func setup() {
         self.popup = true

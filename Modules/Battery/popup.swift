@@ -33,7 +33,7 @@ internal class Popup: PopupWrapper {
     private var designedCapacityField: NSTextField? = nil
     private var healthField: NSTextField? = nil
     private var cyclesField: NSTextField? = nil
-    private var temperatureField: NSTextField? = nil
+    private var temperatureRow: PopupDashboardDetailsRow? = nil
     
     private var adapterView: NSView? = nil
     private var chargingStateField: ValueField? = nil
@@ -95,7 +95,7 @@ internal class Popup: PopupWrapper {
         self.designedCapacityField = nil
         self.healthField = nil
         self.cyclesField = nil
-        self.temperatureField = nil
+        self.temperatureRow = nil
         self.adapterView = nil
         self.chargingStateField = nil
         self.adapterPowerField = nil
@@ -118,41 +118,41 @@ internal class Popup: PopupWrapper {
     // MARK: - Views
     
     private func initDashboard() -> NSView {
-        let view: NSStackView = NSStackView(frame: NSRect(x: 0, y: 0, width: self.frame.width, height: Constants.Popup.dashboardHeight))
-        view.heightAnchor.constraint(equalToConstant: view.bounds.height).isActive = true
-        view.orientation = .horizontal
-        view.alignment = .centerY
-        view.distribution = .fillEqually
-        view.spacing = Constants.Popup.margins
-        view.edgeInsets = .init(top: Constants.Popup.margins, left: Constants.Popup.margins, bottom: Constants.Popup.margins, right: Constants.Popup.margins)
+        let view = NSStackView()
+        view.orientation = .vertical
+        view.alignment = .centerX
+        view.spacing = Constants.Popup.spacing
         
         let batteryView = BatteryView()
-        batteryView.heightAnchor.constraint(equalTo: batteryView.widthAnchor, multiplier: 0.85 * 60/130).isActive = true
+        batteryView.widthAnchor.constraint(equalToConstant: 88).isActive = true
+        batteryView.heightAnchor.constraint(equalToConstant: 42).isActive = true
         self.dashboardBatteryView = batteryView
-        
-        let information = NSStackView()
-        information.orientation = .vertical
-        information.alignment = .centerX
-        information.spacing = Constants.Popup.spacing
         
         let level = NSTextField(labelWithString: "—")
         level.alignment = .center
-        level.font = .systemFont(ofSize: 24, weight: .semibold)
-        information.addArrangedSubview(level)
+        level.font = .monospacedDigitSystemFont(ofSize: 24, weight: .semibold)
         self.levelField = level
         
-        let status = NSTextField(wrappingLabelWithString: localizedString("Unknown"))
+        let status = NSTextField(labelWithString: localizedString("Unknown"))
         status.alignment = .center
         status.font = .systemFont(ofSize: 11)
-        status.textColor = .secondaryLabelColor
-        information.addArrangedSubview(status)
-        status.widthAnchor.constraint(equalTo: information.widthAnchor).isActive = true
+        status.textColor = PopupStyle.secondaryText
+        status.lineBreakMode = .byTruncatingTail
         self.dashboardBatteryStatus = status
         
-        view.addArrangedSubview(batteryView)
-        view.addArrangedSubview(information)
+        [batteryView, level, status].forEach { view.addArrangedSubview($0) }
+        view.setCustomSpacing(6, after: batteryView)
         
-        return view
+        let power = PopupDashboardDetailsRow(icon: "bolt.fill", title: localizedString("Power"))
+        let temperature = PopupDashboardDetailsRow(icon: "thermometer.variable", title: localizedString("Temperature"))
+        let health = PopupDashboardDetailsRow(icon: "heart.fill", title: localizedString("Health"))
+        let cycles = PopupDashboardDetailsRow(icon: "arrow.triangle.2.circlepath", title: localizedString("Cycles"))
+        self.powerField = power.valueView
+        self.temperatureRow = temperature
+        self.healthField = health.valueView
+        self.cyclesField = cycles.valueView
+        
+        return PopupDashboard(gauge: view, details: [power, temperature, health, cycles])
     }
     
     private func initChart() -> NSView {
@@ -210,9 +210,9 @@ internal class Popup: PopupWrapper {
                     row.spacing = 0
                     
                     let max = LabelField(localizedString("Max capacity"), size: 10)
-                    max.textColor = .tertiaryLabelColor
+                    max.textColor = PopupStyle.secondaryText
                     let designed = LabelField(localizedString("Designed capacity"), size: 10)
-                    designed.textColor = .tertiaryLabelColor
+                    designed.textColor = PopupStyle.secondaryText
                     designed.alignment = .right
                     
                     row.addArrangedSubview(max)
@@ -262,10 +262,6 @@ internal class Popup: PopupWrapper {
         
         view.addArrangedSubview(health)
         
-        self.healthField = popupRow(view, title: "\(localizedString("Health")):", value: "").1
-        self.cyclesField = popupRow(view, title: "\(localizedString("Cycles")):", value: "").1
-        self.temperatureField = popupRow(view, title: "\(localizedString("Temperature")):", value: "").1
-        self.powerField = popupRow(view, title: "\(localizedString("Power")):", value: "0 W").1
         self.currentField = popupRow(view, title: "\(localizedString("Current")):", value: "0 mA").1
         self.voltageField = popupRow(view, title: "\(localizedString("Voltage")):", value: "0 V").1
         
@@ -402,10 +398,9 @@ internal class Popup: PopupWrapper {
         
         self.healthField?.stringValue = "\(value.health)%"
         self.cyclesField?.stringValue = "\(value.cycles)"
+        self.temperatureRow?.isHidden = value.temperature == nil
         if let value = value.temperature {
-            self.temperatureField?.stringValue = temperature(value)
-        } else {
-            self.temperatureField?.stringValue = localizedString("Unavailable")
+            self.temperatureRow?.valueView.stringValue = temperature(value)
         }
     }
     

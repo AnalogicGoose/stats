@@ -139,21 +139,9 @@ internal class Popup: PopupWrapper {
     // MARK: - Views
     
     private func initDashboard() -> NSView {
-        let view: NSStackView = NSStackView(frame: NSRect(x: 0, y: 0, width: self.frame.width, height: Constants.Popup.dashboardHeight))
-        view.heightAnchor.constraint(equalToConstant: view.bounds.height).isActive = true
-        view.orientation = .horizontal
-        view.distribution = .fillEqually
-        view.spacing = Constants.Popup.margins
-        view.edgeInsets = .init(top: Constants.Popup.margins, left: Constants.Popup.margins, bottom: Constants.Popup.margins, right: Constants.Popup.margins)
-        
-        let chart = PieChartView(drawValue: true, lineWidth: 10)
+        let chart = PieChartView(drawValue: true, caption: localizedString(self.title), lineWidth: 10)
         chart.toolTip = localizedString("Memory usage")
         self.circle = chart
-        
-        let details = NSStackView()
-        details.orientation = .vertical
-        details.alignment = .leading
-        details.spacing = Constants.Popup.spacing*2
         
         let usage = PopupDashboardDetailsRow(
             icon: "memorychip",
@@ -168,20 +156,13 @@ internal class Popup: PopupWrapper {
         )
         self.pressurePercentageField = pressure.valueView
         let swap = PopupDashboardDetailsRow(
-            icon: "clock",
+            icon: "arrow.left.arrow.right",
             title: "SWAP",
             dafaultValue: "n/a"
         )
         self.swapField = swap.valueView
         
-        details.addArrangedSubview(usage)
-        details.addArrangedSubview(pressure)
-        details.addArrangedSubview(swap)
-        
-        view.addArrangedSubview(chart)
-        view.addArrangedSubview(details)
-        
-        return view
+        return PopupDashboard(gauge: chart, details: [usage, pressure, swap])
     }
     
     private func initChart() -> NSView  {

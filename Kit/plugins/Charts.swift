@@ -1076,18 +1076,22 @@ public class PieChartView: ChartView {
     private var maxValue: Double = 1
     private var text: String? = nil
     private var color: NSColor = NSColor.systemBlue
+    // a name of the chart under the value
+    private let caption: String?
     
     public init(
         frame: NSRect = .zero,
         segments: [ColorValue] = [],
         filled: Bool = false,
         drawValue: Bool = false,
+        caption: String? = nil,
         animation: Bool = true,
         lineCap: CGLineCap = .round,
         lineWidth: CGFloat = 7
     ) {
         self.filled = filled
         self.drawValue = drawValue
+        self.caption = caption
         self.segments = segments
         self.lineCap = lineCap
         self.lineWidth = lineWidth
@@ -1173,8 +1177,8 @@ public class PieChartView: ChartView {
             str.draw(with: rect)
         } else if let value = value, drawValue {
             let diameter = min(self.bounds.width, self.bounds.height)
-            let fontSize = diameter > 60 ? min(18, 15 + (diameter - 60) / 12) : 15 * pow(diameter / 60, 1.7)
-            let font = NSFont.systemFont(ofSize: fontSize, weight: diameter >= 80 ? .medium : .regular)
+            let fontSize = self.caption != nil ? 24 : diameter > 60 ? min(18, 15 + (diameter - 60) / 12) : 15 * pow(diameter / 60, 1.7)
+            let font = NSFont.systemFont(ofSize: fontSize, weight: self.caption != nil ? .semibold : diameter >= 80 ? .medium : .regular)
             let stringAttributes = [
                 NSAttributedString.Key.font: font,
                 NSAttributedString.Key.foregroundColor: self.isDarkMode ? NSColor.white : NSColor.textColor,
@@ -1184,7 +1188,15 @@ public class PieChartView: ChartView {
             let percentage = "\(Int(value.rounded(toPlaces: 2) * 100))%"
             let str = NSAttributedString.init(string: percentage, attributes: stringAttributes)
             let size = str.size()
-            str.draw(at: CGPoint(x: centerPoint.x - size.width/2, y: centerPoint.y - size.height/2))
+            let offset: CGFloat = self.caption == nil ? 0 : 6
+            str.draw(at: CGPoint(x: centerPoint.x - size.width/2, y: centerPoint.y - size.height/2 + offset))
+            if let caption = self.caption {
+                let str = NSAttributedString(string: caption, attributes: [
+                    .font: NSFont.systemFont(ofSize: 12, weight: .medium),
+                    .foregroundColor: PopupStyle.secondaryText
+                ])
+                str.draw(at: CGPoint(x: centerPoint.x - str.size().width/2, y: centerPoint.y - size.height/2 - 8))
+            }
         }
     }
     

@@ -275,8 +275,6 @@ private class MainView: NSView {
     
     private let background: NSVisualEffectView = {
         let view = NSVisualEffectView(frame: NSRect.zero)
-        view.blendingMode = .withinWindow
-        view.material = .contentBackground
         view.state = .active
         view.translatesAutoresizingMaskIntoConstraints = false
         view.setContentHuggingPriority(.defaultLow, for: .horizontal)
@@ -286,9 +284,13 @@ private class MainView: NSView {
         return view
     }()
     
+    private let shade = GlassShadeView()
+    
     override init(frame: NSRect) {
         super.init(frame: NSRect.zero)
         
+        self.shade.autoresizingMask = [.width, .height]
+        self.background.addSubview(self.shade)
         self.translatesAutoresizingMaskIntoConstraints = false
         self.container.translatesAutoresizingMaskIntoConstraints = false
         
@@ -312,7 +314,15 @@ private class MainView: NSView {
         fatalError("init(coder:) has not been implemented")
     }
     
+    fileprivate func updateBackground() {
+        self.background.blendingMode = PopupStyle.isGlass ? .behindWindow : .withinWindow
+        self.background.material = PopupStyle.isGlass ? .hudWindow : .contentBackground
+        self.shade.isHidden = !PopupStyle.isGlass
+        self.shade.needsDisplay = true
+    }
+    
     fileprivate func setView(_ view: NSView) {
+        self.updateBackground()
         self.container.subviews.forEach{ $0.removeFromSuperview() }
         self.container.addArrangedSubview(view)
         
@@ -504,6 +514,34 @@ private class SidebarView: NSStackView {
     }
 }
 
+// the shade of the window, it follows the appearance and the Liquid Glass setting of macOS
+private class GlassShadeView: NSView {
+    init() {
+        super.init(frame: .zero)
+        self.wantsLayer = true
+        UserDefaults.standard.addObserver(self, forKeyPath: PopupStyle.glassTintKey, options: [], context: nil)
+    }
+    
+    required init?(coder: NSCoder) {
+        fatalError("init(coder:) has not been implemented")
+    }
+    
+    deinit {
+        UserDefaults.standard.removeObserver(self, forKeyPath: PopupStyle.glassTintKey)
+    }
+    
+    // swiftlint:disable:next block_based_kvo
+    override func observeValue(forKeyPath keyPath: String?, of object: Any?, change: [NSKeyValueChangeKey: Any]?, context: UnsafeMutableRawPointer?) {
+        DispatchQueue.main.async { self.needsDisplay = true }
+    }
+    
+    override var wantsUpdateLayer: Bool { true }
+    
+    override func updateLayer() {
+        self.layer?.backgroundColor = PopupStyle.windowShade.cgColor
+    }
+}
+
 private class MenuItem: NSView {
     fileprivate let title: String
     
@@ -517,7 +555,7 @@ private class MenuItem: NSView {
         super.init(frame: NSRect.zero)
         
         self.wantsLayer = true
-        self.layer?.cornerRadius = 5
+        self.layer?.cornerRadius = 16
         
         var toolTip = ""
         if title == "Settings" {
@@ -533,12 +571,12 @@ private class MenuItem: NSView {
         if icon != nil {
             imageView.image = icon!
         }
-        imageView.frame = NSRect(x: 8, y: (32 - 18)/2, width: 18, height: 18)
+        imageView.frame = NSRect(x: 11, y: (32 - 18)/2, width: 18, height: 18)
         imageView.wantsLayer = true
         imageView.contentTintColor = .labelColor
         self.imageView = imageView
         
-        let titleView = TextView(frame: NSRect(x: 34, y: ((32 - 16)/2) + 1, width: 100, height: 16))
+        let titleView = TextView(frame: NSRect(x: 37, y: ((32 - 16)/2) + 1, width: 110, height: 16))
         titleView.textColor = .labelColor
         titleView.font = NSFont.systemFont(ofSize: 13, weight: .regular)
         titleView.stringValue = localizedString(title)
@@ -566,16 +604,22 @@ private class MenuItem: NSView {
         
         NotificationCenter.default.post(name: .openModuleSettings, object: nil, userInfo: ["module": self.title])
         
-        self.layer?.backgroundColor = NSColor.selectedContentBackgroundColor.cgColor
-        self.imageView?.contentTintColor = .white
-        self.titleView?.textColor = .white
+        self.needsDisplay = true
+        self.imageView?.contentTintColor = .controlAccentColor
+        self.titleView?.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
+    }
+    
+    override var wantsUpdateLayer: Bool { true }
+    
+    override func updateLayer() {
+        self.layer?.backgroundColor = self.active ? PopupStyle.badge.cgColor : .clear
     }
     
     fileprivate func reset() {
-        self.layer?.backgroundColor = .clear
-        self.imageView?.contentTintColor = .labelColor
-        self.titleView?.textColor = .labelColor
         self.active = false
+        self.needsDisplay = true
+        self.imageView?.contentTintColor = .labelColor
+        self.titleView?.font = NSFont.systemFont(ofSize: 13, weight: .regular)
     }
 }
 

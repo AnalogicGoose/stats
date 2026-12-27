@@ -17,6 +17,8 @@ enum CMDType: String {
     case fan
     case fans
     case reset
+    case serve
+    case version
     case help
     case unknown
     
@@ -27,6 +29,8 @@ enum CMDType: String {
         case "fan": self = .fan
         case "fans": self = .fans
         case "reset": self = .reset
+        case "serve": self = .serve
+        case "version": self = .version
         case "help": self = .help
         default: self = .unknown
         }
@@ -148,6 +152,10 @@ func main() {
         #else
         print("[reset] not needed on Intel Macs")
         #endif
+    case .serve:
+        serveFans()
+    case .version:
+        print(FanServer.version)
     case .help, .unknown:
         print("SMC tool\n")
         print("Usage:")
@@ -158,6 +166,8 @@ func main() {
         print("  fan      set fan speed")
         print("  fans     list of fans")
         print("  reset    reset Ftst (Apple Silicon only)")
+        print("  serve    run a fan curve that is sent over the standard input")
+        print("  version  version of the fan server")
         print("  help     help menu\n")
         print("Available Flags:")
         print("  -t    list temperature sensors")

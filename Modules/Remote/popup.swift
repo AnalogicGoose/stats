@@ -79,11 +79,7 @@ internal class Popup: PopupWrapper {
     }
     
     private func recalculateHeight() {
-        let h = self.fittingSize.height
-        if h > 0 && self.frame.size.height != h {
-            self.setFrameSize(NSSize(width: self.frame.width, height: h))
-            self.sizeCallback?(self.frame.size)
-        }
+        self.resizeToFitContent()
     }
     
     public override func loadContent() {
@@ -318,12 +314,12 @@ private class GroupView: NSStackView {
             
             let label = LabelField(title)
             label.font = NSFont.systemFont(ofSize: 11, weight: .semibold)
-            label.textColor = .secondaryLabelColor
+            label.textColor = PopupStyle.secondaryText
             label.alignment = .left
             self.titleLabel = label
             
             self.chevron.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 9, weight: .semibold)
-            self.chevron.contentTintColor = .secondaryLabelColor
+            self.chevron.contentTintColor = PopupStyle.secondaryText
             self.updateChevron()
             
             header.addArrangedSubview(self.statusDot)
@@ -563,12 +559,12 @@ private class RemoteUsageView: NSStackView {
         let icon = NSImageView()
         icon.image = NSImage(systemSymbolName: symbol, accessibilityDescription: title)
         icon.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 10, weight: .regular)
-        icon.contentTintColor = .secondaryLabelColor
+        icon.contentTintColor = PopupStyle.secondaryText
         self.toolTip = title
         
         self.label.usesSingleLineMode = true
         self.label.font = NSFont.systemFont(ofSize: 10, weight: .regular)
-        self.label.textColor = .secondaryLabelColor
+        self.label.textColor = PopupStyle.secondaryText
         self.label.setContentHuggingPriority(.required, for: .horizontal)
         
         let height = self.bar.heightAnchor.constraint(equalToConstant: 4)
@@ -590,11 +586,11 @@ private class RemoteUsageView: NSStackView {
         if let value, (0...1).contains(value) {
             let color = value.usageColor(zones: self.zones)
             self.label.stringValue = "\(Int((value * 100).rounded()))%"
-            self.label.textColor = value > self.zones.red ? color : .secondaryLabelColor
+            self.label.textColor = value > self.zones.red ? color : PopupStyle.secondaryText
             self.bar.setValue(ColorValue(value, color: color))
         } else {
             self.label.stringValue = "—"
-            self.label.textColor = .secondaryLabelColor
+            self.label.textColor = PopupStyle.secondaryText
             self.bar.setValue(ColorValue(0))
         }
     }

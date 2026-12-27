@@ -20,11 +20,12 @@ internal class Popup: PopupWrapper {
         super.init(ModuleType.bluetooth, frame: NSRect(x: 0, y: 0, width: Constants.Popup.width, height: 30))
         
         self.orientation = .vertical
-        self.spacing = Constants.Popup.margins
+        self.spacing = 0
     }
     
     public override func loadContent() {
         self.emptyView = EmptyView(height: 30, isHidden: false, msg: localizedString("No Bluetooth devices are available"))
+        self.render(self.cache.value ?? [])
     }
     
     public override func unloadContent() {
@@ -51,12 +52,7 @@ internal class Popup: PopupWrapper {
             } else if !list.isEmpty && emptyView.superview != nil {
                 emptyView.removeFromSuperview()
             }
-            
-            let h = self.arrangedSubviews.map({ $0.bounds.height + self.spacing }).reduce(0, +) - self.spacing
-            if h > 0 && self.frame.size.height != h {
-                self.setFrameSize(NSSize(width: self.frame.width, height: h))
-                self.sizeCallback?(self.frame.size)
-            }
+            self.resizeToFitContent()
         }
         
         let views = self.subviews.filter{ $0 is BLEView }.map{ $0 as! BLEView }
@@ -96,12 +92,16 @@ internal class BLEView: NSStackView {
         self.orientation = .horizontal
         self.alignment = .centerY
         self.spacing = 0
-        self.wantsLayer = true
-        self.edgeInsets = NSEdgeInsets(top: 0, left: 5, bottom: 0, right: 5)
-        self.layer?.cornerRadius = 2
+        
+        let badge = NSImageView()
+        badge.image = NSImage(systemSymbolName: Self.symbol(name), accessibilityDescription: nil)
+        badge.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 15, weight: .medium)
+        badge.widthAnchor.constraint(equalToConstant: 26).isActive = true
+        self.addArrangedSubview(badge)
+        self.setCustomSpacing(Constants.Popup.margins, after: badge)
         
         let nameView: NSTextField = TextView(frame: NSRect(x: 0, y: 0, width: 0, height: 16))
-        nameView.font = NSFont.systemFont(ofSize: 13, weight: .light)
+        nameView.font = NSFont.systemFont(ofSize: 13, weight: .semibold)
         nameView.stringValue = name
         nameView.toolTip = address
         
@@ -117,8 +117,13 @@ internal class BLEView: NSStackView {
         fatalError("init(coder:) has not been implemented")
     }
     
-    override func updateLayer() {
-        self.layer?.backgroundColor = (self.isDarkMode ? NSColor(red: 17/255, green: 17/255, blue: 17/255, alpha: 0.25) : NSColor(red: 245/255, green: 245/255, blue: 245/255, alpha: 1)).cgColor
+    private static func symbol(_ name: String) -> String {
+        let name = name.lowercased()
+        let symbols = [
+            ("airpods max", "airpodsmax"), ("airpods pro", "airpodspro"), ("airpods", "airpods"), ("keyboard", "keyboard"), ("mouse", "magicmouse"),
+            ("trackpad", "rectangle"), ("pencil", "pencil"), ("watch", "applewatch"), ("iphone", "iphone"), ("ipad", "ipad"), ("controller", "gamecontroller")
+        ]
+        return symbols.first(where: { name.contains($0.0) })?.1 ?? "headphones"
     }
     
     public func update(_ batteryLevel: [KeyValue_t]) {
@@ -144,7 +149,7 @@ internal class BLEView: NSStackView {
     private func addLevel(_ pair: KeyValue_t) {
         let valueView: NSTextField = TextView(frame: NSRect(x: 0, y: 0, width: 0, height: 13))
         valueView.identifier = NSUserInterfaceItemIdentifier(rawValue: pair.key)
-        valueView.font = NSFont.systemFont(ofSize: 12, weight: .regular)
+        valueView.font = NSFont.monospacedDigitSystemFont(ofSize: 12, weight: .medium)
         valueView.stringValue = "\(pair.value)%"
         if let additional = pair.additional as? String {
             valueView.toolTip = "\(pair.key) - \(additional)"

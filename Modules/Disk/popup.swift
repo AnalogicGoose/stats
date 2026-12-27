@@ -118,21 +118,9 @@ internal class Popup: PopupWrapper {
     // MARK: - Views
     
     private func initDashboard() -> NSView {
-        let view: NSStackView = NSStackView(frame: NSRect(x: 0, y: 0, width: self.frame.width, height: Constants.Popup.dashboardHeight))
-        view.heightAnchor.constraint(equalToConstant: view.bounds.height).isActive = true
-        view.orientation = .horizontal
-        view.distribution = .fillEqually
-        view.spacing = Constants.Popup.margins
-        view.edgeInsets = .init(top: Constants.Popup.margins, left: Constants.Popup.margins, bottom: Constants.Popup.margins, right: Constants.Popup.margins)
-        
-        let chart = PieChartView(drawValue: true, lineWidth: 10)
+        let chart = PieChartView(drawValue: true, caption: localizedString(self.title), lineWidth: 10)
         chart.toolTip = localizedString("Disk usage")
         self.circle = chart
-        
-        let details = NSStackView()
-        details.orientation = .vertical
-        details.alignment = .leading
-        details.spacing = 1
         
         let free = PopupDashboardDetailsRow(
             icon: "circle",
@@ -159,15 +147,7 @@ internal class Popup: PopupWrapper {
         )
         self.writeField = write.valueView
         
-        details.addArrangedSubview(free)
-        details.addArrangedSubview(used)
-        details.addArrangedSubview(write)
-        details.addArrangedSubview(read)
-        
-        view.addArrangedSubview(chart)
-        view.addArrangedSubview(details)
-        
-        return view
+        return PopupDashboard(gauge: chart, details: [free, used, write, read])
     }
     
     private func initChart() -> NSView {

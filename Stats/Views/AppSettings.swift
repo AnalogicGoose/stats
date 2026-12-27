@@ -157,8 +157,16 @@ class ApplicationSettings: NSStackView {
                 )
             ),
             PreferencesRow(
+                localizedString("Control the fans"),
+                localizedString("Uses fan curves in Low and High Power. Asks for an administrator password once."),
+                component: self.switchView(
+                    action: #selector(self.toggleFanHelper),
+                    state: FanHelper.isInstalled
+                )
+            ),
+            PreferencesRow(
                 localizedString("Translucent popups"),
-                localizedString("Uses much more GPU while something moves behind the popup"),
+                localizedString("Follows the Liquid Glass setting of macOS and uses more GPU while something moves behind the popup"),
                 component: self.switchView(
                     action: #selector(self.togglePopupTranslucency),
                     state: PopupStyle.translucent
@@ -439,6 +447,12 @@ class ApplicationSettings: NSStackView {
     @objc private func togglePowerModeRule(_ sender: NSControl) {
         SystemControls.shared.setPowerModeRule(!SystemControls.hasPowerModeRule) {
             toggleNSControlState(sender, state: SystemControls.hasPowerModeRule ? .on : .off)
+        }
+    }
+    
+    @objc private func toggleFanHelper(_ sender: NSControl) {
+        FanControl.shared.setHelper(!FanHelper.isInstalled) {
+            toggleNSControlState(sender, state: FanHelper.isInstalled ? .on : .off)
         }
     }
     

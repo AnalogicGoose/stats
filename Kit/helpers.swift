@@ -250,7 +250,7 @@ public class LabelField: NSTextField {
         self.canDrawSubviewsIntoLayer = true
         
         self.stringValue = label
-        self.textColor = .secondaryLabelColor
+        self.textColor = PopupStyle.secondaryText
         self.alignment = .natural
         self.font = NSFont.systemFont(ofSize: size, weight: .regular)
         
@@ -440,6 +440,17 @@ public func popupRow(_ view: NSView? = nil, title: String, value: String, multil
     }
     
     return (labelView, valueView, rowView)
+}
+
+// Adds a secondary value next to the main one.
+public func popupRowDetail(_ field: ValueField) -> ValueField? {
+    guard let row = field.superview else { return nil }
+    let width = row.frame.width
+    let detail = ValueField(frame: NSRect(x: isRTL ? 46 : width / 2 - 20, y: field.frame.origin.y, width: width / 2 + 20 - 46, height: 16), "")
+    detail.font = .monospacedDigitSystemFont(ofSize: 11, weight: .regular)
+    detail.textColor = PopupStyle.secondaryText
+    row.addSubview(detail)
+    return detail
 }
 
 public func portalRow(_ v: NSStackView, title: String, value: String = "", isSelectable: Bool = false) -> (LabelField, ValueField, NSStackView) {
@@ -1545,13 +1556,14 @@ public class PreferencesSection: NSStackView {
         self.container.orientation = .vertical
         self.container.setHuggingPriority(.required, for: .horizontal)
         self.container.wantsLayer = true
-        self.container.layer?.backgroundColor = NSColor.quaternaryLabelColor.withAlphaComponent(0.025).cgColor
-        self.container.layer?.cornerRadius = Constants.Settings.margin
+        self.container.layer?.backgroundColor = PopupStyle.section.cgColor
+        self.container.layer?.cornerRadius = 18
+        self.container.layer?.cornerCurve = .continuous
         self.container.edgeInsets = NSEdgeInsets(
             top: Constants.Settings.margin/1.25,
-            left: Constants.Settings.margin,
+            left: Constants.Settings.margin*1.4,
             bottom: Constants.Settings.margin/1.25,
-            right: Constants.Settings.margin
+            right: Constants.Settings.margin*1.4
         )
         self.container.spacing = Constants.Settings.margin/1.25
         self.addArrangedSubview(self.container)
@@ -1566,7 +1578,7 @@ public class PreferencesSection: NSStackView {
     }
     
     public override func updateLayer() {
-        self.container.layer?.backgroundColor = NSColor.quaternaryLabelColor.withAlphaComponent(0.025).cgColor
+        self.container.layer?.backgroundColor = PopupStyle.section.cgColor
     }
     
     private func addHeader(title: String, subtitle: String, accessory: NSView?) {
@@ -2563,48 +2575,6 @@ public final class PopupHotKeys {
     }
 }
 
-public class PopupDashboardDetailsRow: NSStackView {
-    public let valueView: NSTextField
-    
-    public init(icon: String? = nil, title: String? = nil, dafaultValue: String = "") {
-        self.valueView = NSTextField(labelWithString: dafaultValue)
-        super.init(frame: NSRect.zero)
-        
-        self.orientation = .horizontal
-        self.alignment = .centerY
-        self.spacing = Constants.Popup.margins
-        
-        if let icon, let symbol = NSImage(systemSymbolName: icon, accessibilityDescription: nil) {
-            let image = NSImageView(image: symbol)
-            image.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 13, weight: .regular)
-            image.contentTintColor = .secondaryLabelColor
-            image.widthAnchor.constraint(equalToConstant: 17).isActive = true
-            self.addArrangedSubview(image)
-        }
-        
-        let labels = NSStackView()
-        labels.orientation = .vertical
-        labels.alignment = .leading
-        labels.spacing = 0
-        
-        self.valueView.font = .monospacedDigitSystemFont(ofSize: 12, weight: .semibold)
-        labels.addArrangedSubview(self.valueView)
-        
-        if let title {
-            let label = NSTextField(labelWithString: title)
-            label.font = .systemFont(ofSize: 9)
-            label.textColor = .secondaryLabelColor
-            labels.addArrangedSubview(label)
-        }
-        
-        self.addArrangedSubview(labels)
-    }
-    
-    required init?(coder: NSCoder) {
-        fatalError("init(coder:) has not been implemented")
-    }
-}
-
 public class PopupValuesBlocks: NSStackView {
     public init() {
         super.init(frame: .zero)
@@ -2617,6 +2587,10 @@ public class PopupValuesBlocks: NSStackView {
     
     required init?(coder: NSCoder) {
         fatalError("init(coder:) has not been implemented")
+    }
+    
+    public func colorBlock(of field: NSTextField) -> ColorBlock? {
+        (field.superview as? NSStackView)?.arrangedSubviews.first?.subviews.compactMap { $0 as? ColorBlock }.first
     }
     
     public func addBlock(title: String, value: String = "", color: NSColor? = nil) -> NSTextField {
@@ -2636,7 +2610,7 @@ public class PopupValuesBlocks: NSStackView {
         
         let label = NSTextField(labelWithString: title)
         label.font = .systemFont(ofSize: 10)
-        label.textColor = .secondaryLabelColor
+        label.textColor = PopupStyle.secondaryText
         label.lineBreakMode = .byTruncatingTail
         label.toolTip = title
         header.addArrangedSubview(label)

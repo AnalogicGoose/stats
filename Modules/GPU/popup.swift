@@ -93,21 +93,9 @@ internal class Popup: PopupWrapper {
     // MARK: - Views
     
     private func initDashboard() -> NSView {
-        let view: NSStackView = NSStackView(frame: NSRect(x: 0, y: 0, width: self.frame.width, height: Constants.Popup.dashboardHeight))
-        view.heightAnchor.constraint(equalToConstant: view.bounds.height).isActive = true
-        view.orientation = .horizontal
-        view.distribution = .fillEqually
-        view.spacing = Constants.Popup.margins
-        view.edgeInsets = .init(top: Constants.Popup.margins, left: Constants.Popup.margins, bottom: Constants.Popup.margins, right: Constants.Popup.margins)
-        
-        let chart = PieChartView(drawValue: true, lineWidth: 10)
+        let chart = PieChartView(drawValue: true, caption: localizedString(self.title), lineWidth: 10)
         chart.toolTip = localizedString("GPU utilization")
         self.usageCircle = chart
-        
-        let details = NSStackView()
-        details.orientation = .vertical
-        details.alignment = .leading
-        details.spacing = Constants.Popup.spacing*2
         
         let ane = PopupDashboardDetailsRow(
             icon: "cpu",
@@ -128,14 +116,7 @@ internal class Popup: PopupWrapper {
         )
         self.fpsField = fps.valueView
         
-        details.addArrangedSubview(ane)
-        details.addArrangedSubview(memory)
-        details.addArrangedSubview(fps)
-        
-        view.addArrangedSubview(chart)
-        view.addArrangedSubview(details)
-        
-        return view
+        return PopupDashboard(gauge: chart, details: [ane, memory, fps])
     }
     
     private func initChart() -> NSView {

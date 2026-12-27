@@ -14,21 +14,6 @@ import Kit
 
 internal class Popup: PopupWrapper {
     private let chartHistory = LineChartData(capacity: 180)
-    private var detailsHeight: CGFloat {
-        get {
-            var count: CGFloat = isARM ? 3 : 5
-            if SystemKit.shared.device.info.cpu?.eCores != nil {
-                count += 1
-            }
-            if SystemKit.shared.device.info.cpu?.sCores != nil {
-                count += 1
-            }
-            if SystemKit.shared.device.info.cpu?.pCores != nil {
-                count += 1
-            }
-            return (22*count) + Constants.Popup.separatorHeight
-        }
-    }
     private let processHeight: CGFloat = 22
     
     private var temperatureRow: PopupDashboardDetailsRow? = nil
@@ -44,17 +29,10 @@ internal class Popup: PopupWrapper {
     private var eCoresField: NSTextField? = nil
     private var pCoresField: NSTextField? = nil
     private var sCoresField: NSTextField? = nil
-    private var average1Field: NSTextField? = nil
-    private var average5Field: NSTextField? = nil
-    private var average15Field: NSTextField? = nil
-    private var frequencySection: NSStackView? = nil
-    private var coresFreqField: NSTextField? = nil
+    private var averageField: NSTextField? = nil
     private var eCoresFreqField: NSTextField? = nil
     private var pCoresFreqField: NSTextField? = nil
     private var sCoresFreqField: NSTextField? = nil
-    private var eCoresFreqColorView: NSView? = nil
-    private var pCoresFreqColorView: NSView? = nil
-    private var sCoresFreqColorView: NSView? = nil
     
     private var systemColorView: NSView? = nil
     private var userColorView: NSView? = nil
@@ -109,7 +87,7 @@ internal class Popup: PopupWrapper {
     private var uptimeValue: String {
         let form = DateComponentsFormatter()
         form.maximumUnitCount = 2
-        form.unitsStyle = .full
+        form.unitsStyle = .abbreviated
         form.allowedUnits = [.day, .hour, .minute]
         var value = localizedString("Unknown")
         if let bootDate = SystemKit.shared.device.bootDate {
@@ -147,8 +125,6 @@ internal class Popup: PopupWrapper {
         self.addSection(self.initDashboard())
         self.addSection(self.initChart())
         self.addSection(self.initDetails())
-        self.addSection(self.initFrequency())
-        self.addSection(self.initAverage())
         self.addSection(self.initProcesses())
         
         self.resizeToFitContent()
@@ -167,17 +143,10 @@ internal class Popup: PopupWrapper {
         self.eCoresField = nil
         self.pCoresField = nil
         self.sCoresField = nil
-        self.average1Field = nil
-        self.average5Field = nil
-        self.average15Field = nil
-        self.frequencySection = nil
-        self.coresFreqField = nil
+        self.averageField = nil
         self.eCoresFreqField = nil
         self.pCoresFreqField = nil
         self.sCoresFreqField = nil
-        self.eCoresFreqColorView = nil
-        self.pCoresFreqColorView = nil
-        self.sCoresFreqColorView = nil
         self.systemColorView = nil
         self.userColorView = nil
         self.idleColorView = nil
@@ -213,21 +182,9 @@ internal class Popup: PopupWrapper {
     // MARK: - Views
     
     private func initDashboard() -> NSView {
-        let view: NSStackView = NSStackView(frame: NSRect(x: 0, y: 0, width: self.frame.width, height: Constants.Popup.dashboardHeight))
-        view.heightAnchor.constraint(equalToConstant: view.bounds.height).isActive = true
-        view.orientation = .horizontal
-        view.distribution = .fillEqually
-        view.spacing = Constants.Popup.margins
-        view.edgeInsets = .init(top: Constants.Popup.margins, left: Constants.Popup.margins, bottom: Constants.Popup.margins, right: Constants.Popup.margins)
-        
-        let chart = PieChartView(drawValue: true, lineWidth: 10)
+        let chart = PieChartView(drawValue: true, caption: localizedString(self.title), lineWidth: 10)
         chart.toolTip = localizedString("CPU usage")
         self.circle = chart
-        
-        let details = NSStackView()
-        details.orientation = .vertical
-        details.alignment = .leading
-        details.spacing = Constants.Popup.spacing*2
         
         let temperature = PopupDashboardDetailsRow(
             icon: "thermometer.variable",
@@ -254,15 +211,7 @@ internal class Popup: PopupWrapper {
         )
         self.uptimeField = uptime.valueView
         
-        details.addArrangedSubview(power)
-        details.addArrangedSubview(temperature)
-        details.addArrangedSubview(frequency)
-        details.addArrangedSubview(uptime)
-        
-        view.addArrangedSubview(chart)
-        view.addArrangedSubview(details)
-        
-        return view
+        return PopupDashboard(gauge: chart, details: [power, temperature, frequency, uptime])
     }
     
     private func initChart() -> NSView {
@@ -299,82 +248,54 @@ internal class Popup: PopupWrapper {
     }
     
     private func initDetails() -> NSView {
-        let view: NSView = NSView(frame: NSRect(x: 0, y: 0, width: self.frame.width, height: self.detailsHeight))
-        view.heightAnchor.constraint(equalToConstant: view.bounds.height).isActive = true
-        let separator = separatorView(localizedString("Details"), origin: NSPoint(
-            x: 0,
-            y: self.detailsHeight-Constants.Popup.separatorHeight
-        ), width: self.frame.width)
-        let container: NSStackView = NSStackView(frame: NSRect(x: 0, y: 0, width: view.frame.width, height: separator.frame.origin.y))
-        container.orientation = .vertical
-        container.spacing = 0
-        
-        (self.systemColorView, _, self.systemField) = popupWithColorRow(container, color: self.systemColor, title: "\(localizedString("System")):", value: "")
-        (self.userColorView, _, self.userField) = popupWithColorRow(container, color: self.userColor, title: "\(localizedString("User")):", value: "")
-        (self.idleColorView, _, self.idleField) = popupWithColorRow(container, color: self.idleColor.withAlphaComponent(0.5), title: "\(localizedString("Idle")):", value: "")
-        
-        if !isARM {
-            self.shedulerLimitField = popupRow(container, title: "\(localizedString("Scheduler limit")):", value: "").1
-            self.speedLimitField = popupRow(container, title: "\(localizedString("Speed limit")):", value: "").1
-        }
-        
-        if SystemKit.shared.device.info.cpu?.eCores != nil {
-            (self.eCoresColorView, _, self.eCoresField) = popupWithColorRow(container, color: self.eCoresColor, title: "\(localizedString("Efficiency cores")):", value: "")
-        }
-        if SystemKit.shared.device.info.cpu?.pCores != nil {
-            (self.pCoresColorView, _, self.pCoresField) = popupWithColorRow(container, color: self.pCoresColor, title: "\(localizedString("Performance cores")):", value: "")
-        }
-        if SystemKit.shared.device.info.cpu?.sCores != nil {
-            (self.sCoresColorView, _, self.sCoresField) = popupWithColorRow(container, color: self.sCoresColor, title: "\(localizedString("Super cores")):", value: "")
-        }
-        
-        view.addSubview(separator)
-        view.addSubview(container)
-        
-        return view
-    }
-    
-    private func initFrequency() -> NSView {
-        let container = NSStackView(frame: NSRect(x: 0, y: 0, width: self.frame.width, height: 0))
-        container.orientation = .vertical
-        container.alignment = .width
-        container.spacing = 0
-        container.isHidden = true
-        self.frequencySection = container
-        
-        container.addArrangedSubview(separatorView(localizedString("Frequency"), width: self.frame.width))
-        self.coresFreqField = popupRow(container, title: "\(localizedString("All cores")):", value: "").1
-        
-        if isARM {
-            if SystemKit.shared.device.info.cpu?.eCores != nil {
-                (self.eCoresFreqColorView, _, self.eCoresFreqField) = popupWithColorRow(container, color: self.eCoresColor, title: "\(localizedString("Efficiency cores")):", value: "")
-            }
-            if SystemKit.shared.device.info.cpu?.pCores != nil {
-                (self.pCoresFreqColorView, _, self.pCoresFreqField) = popupWithColorRow(container, color: self.pCoresColor, title: "\(localizedString("Performance cores")):", value: "")
-            }
-            if SystemKit.shared.device.info.cpu?.sCores != nil {
-                (self.sCoresFreqColorView, _, self.sCoresFreqField) = popupWithColorRow(container, color: self.sCoresColor, title: "\(localizedString("Super cores")):", value: "")
-            }
-        }
-        
-        return container
-    }
-    
-    private func initAverage() -> NSView {
-        let view = NSStackView()
+        let view = NSStackView(frame: NSRect(x: 0, y: 0, width: self.frame.width, height: 0))
         view.orientation = .vertical
-        view.spacing = Constants.Popup.spacing
+        view.spacing = 0
         
-        let separator = separatorView(localizedString("Average load"), width: self.frame.width)
+        let separator = separatorView(localizedString("Details"), width: self.frame.width)
         view.addArrangedSubview(separator)
         separator.widthAnchor.constraint(equalTo: view.widthAnchor).isActive = true
         
         let blocks = PopupValuesBlocks()
-        self.average1Field = blocks.addBlock(title: localizedString("1 minute"))
-        self.average5Field = blocks.addBlock(title: localizedString("5 minutes"))
-        self.average15Field = blocks.addBlock(title: localizedString("15 minutes"))
+        let system = blocks.addBlock(title: localizedString("System"), color: self.systemColor)
+        let user = blocks.addBlock(title: localizedString("User"), color: self.userColor)
+        let idle = blocks.addBlock(title: localizedString("Idle"), color: self.idleColor.withAlphaComponent(0.5))
+        (self.systemField, self.userField, self.idleField) = (system, user, idle)
+        self.systemColorView = blocks.colorBlock(of: system)
+        self.userColorView = blocks.colorBlock(of: user)
+        self.idleColorView = blocks.colorBlock(of: idle)
         view.addArrangedSubview(blocks)
         blocks.widthAnchor.constraint(equalTo: view.widthAnchor).isActive = true
+        view.setCustomSpacing(Constants.Popup.margins, after: blocks)
+        
+        if !isARM {
+            self.shedulerLimitField = popupRow(view, title: "\(localizedString("Scheduler limit")):", value: "").1
+            self.speedLimitField = popupRow(view, title: "\(localizedString("Speed limit")):", value: "").1
+        }
+        
+        let average = popupRow(nil, title: localizedString("Average load"), value: "")
+        average.2.setFrameSize(NSSize(width: self.frame.width, height: 22))
+        average.1.setFrameSize(NSSize(width: self.frame.width - average.1.frame.origin.x, height: 16))
+        average.2.heightAnchor.constraint(equalToConstant: 22).isActive = true
+        average.1.toolTip = ["1 minute", "5 minutes", "15 minutes"].map { localizedString($0) }.joined(separator: ", ")
+        self.averageField = average.1
+        
+        // usage and frequency of one type of cores share a row
+        let cpu = SystemKit.shared.device.info.cpu
+        if cpu?.eCores != nil {
+            let row = popupWithColorRow(view, color: self.eCoresColor, title: localizedString("Efficiency cores"), value: "")
+            (self.eCoresColorView, self.eCoresField, self.eCoresFreqField) = (row.0, row.2, popupRowDetail(row.2))
+        }
+        if cpu?.pCores != nil {
+            let row = popupWithColorRow(view, color: self.pCoresColor, title: localizedString("Performance cores"), value: "")
+            (self.pCoresColorView, self.pCoresField, self.pCoresFreqField) = (row.0, row.2, popupRowDetail(row.2))
+        }
+        if cpu?.sCores != nil {
+            let row = popupWithColorRow(view, color: self.sCoresColor, title: localizedString("Super cores"), value: "")
+            (self.sCoresColorView, self.sCoresField, self.sCoresFreqField) = (row.0, row.2, popupRowDetail(row.2))
+        }
+        
+        view.addArrangedSubview(average.2)
         
         return view
     }
@@ -492,36 +413,12 @@ internal class Popup: PopupWrapper {
             self.frequencyRow?.isHidden = true
         }
         
-        guard let section = self.frequencySection else { return }
-        let readings = [
-            (self.coresFreqField, value?.value),
-            (self.eCoresFreqField, value?.eCore),
-            (self.pCoresFreqField, value?.pCore),
-            (self.sCoresFreqField, value?.sCore)
-        ]
-        var hasReadings = false
-        var resize = false
-        for (field, frequency) in readings {
-            guard let field, let row = field.superview else { continue }
-            let hidden: Bool
+        for (field, frequency) in [(self.eCoresFreqField, value?.eCore), (self.pCoresFreqField, value?.pCore), (self.sCoresFreqField, value?.sCore)] {
             if let frequency, frequency.isFinite, frequency > 0 {
-                field.stringValue = "\(Int(frequency)) MHz"
-                hasReadings = true
-                hidden = false
+                field?.stringValue = "\(Int(frequency)) MHz"
             } else {
-                hidden = true
+                field?.stringValue = ""
             }
-            if row.isHidden != hidden {
-                row.isHidden = hidden
-                resize = true
-            }
-        }
-        if section.isHidden == hasReadings {
-            section.isHidden = !hasReadings
-            resize = true
-        }
-        if resize {
-            self.resizeToFitContent()
         }
     }
     
@@ -569,9 +466,7 @@ internal class Popup: PopupWrapper {
     }
     
     private func renderAverage(_ value: CPU_AverageLoad) {
-        self.average1Field?.stringValue = "\(value.load1)"
-        self.average5Field?.stringValue = "\(value.load5)"
-        self.average15Field?.stringValue = "\(value.load15)"
+        self.averageField?.stringValue = [value.load1, value.load5, value.load15].map { "\($0)" }.joined(separator: "   ")
     }
     
     // MARK: - Settings
@@ -683,7 +578,6 @@ internal class Popup: PopupWrapper {
         Store.shared.set(key: "\(self.title)_eCoresColor", value: self.eCoresColorState.key)
         if let color = (self.eCoresColorState.additional as? NSColor) {
             self.eCoresColorView?.layer?.backgroundColor = color.cgColor
-            self.eCoresFreqColorView?.layer?.backgroundColor = color.cgColor
         }
     }
     @objc private func togglePCoresColor(_ sender: NSMenuItem) {
@@ -692,7 +586,6 @@ internal class Popup: PopupWrapper {
         Store.shared.set(key: "\(self.title)_pCoresColor", value: self.pCoresColorState.key)
         if let color = (self.pCoresColorState.additional as? NSColor) {
             self.pCoresColorView?.layer?.backgroundColor = color.cgColor
-            self.pCoresFreqColorView?.layer?.backgroundColor = color.cgColor
         }
     }
     @objc private func toggleSCoresColor(_ sender: NSMenuItem) {
@@ -701,7 +594,6 @@ internal class Popup: PopupWrapper {
         Store.shared.set(key: "\(self.title)_sCoresColor", value: self.sCoresColorState.key)
         if let color = (self.sCoresColorState.additional as? NSColor) {
             self.sCoresColorView?.layer?.backgroundColor = color.cgColor
-            self.sCoresFreqColorView?.layer?.backgroundColor = color.cgColor
         }
     }
     @objc private func toggleLineChartHistory(_ sender: NSMenuItem) {

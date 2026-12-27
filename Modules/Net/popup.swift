@@ -204,17 +204,10 @@ internal class Popup: PopupWrapper {
     // MARK: - Views
     
     private func initDashboard() -> NSView {
-        let view: NSStackView = NSStackView(frame: NSRect(x: 0, y: 0, width: self.frame.width, height: Constants.Popup.dashboardHeight))
-        view.heightAnchor.constraint(equalToConstant: view.bounds.height).isActive = true
-        view.orientation = .horizontal
-        view.distribution = .fillEqually
-        view.spacing = Constants.Popup.margins
-        view.edgeInsets = .init(top: Constants.Popup.margins, left: Constants.Popup.margins, bottom: Constants.Popup.margins, right: Constants.Popup.margins)
-        
         let speed = NSStackView()
         speed.orientation = .vertical
         speed.alignment = .leading
-        speed.spacing = Constants.Popup.margins
+        speed.spacing = Constants.Popup.margins * 2
         
         let upload = BandwidthRow(
             icon: "arrow.up",
@@ -233,11 +226,6 @@ internal class Popup: PopupWrapper {
         upload.widthAnchor.constraint(equalTo: speed.widthAnchor).isActive = true
         download.widthAnchor.constraint(equalTo: speed.widthAnchor).isActive = true
         self.setUploadDownloadFields()
-        
-        let details = NSStackView()
-        details.orientation = .vertical
-        details.alignment = .leading
-        details.spacing = Constants.Popup.spacing*2
         
         let status = PopupDashboardDetailsRow(
             icon: "globe",
@@ -258,14 +246,7 @@ internal class Popup: PopupWrapper {
         )
         self.jitterField = jitter.valueView
         
-        details.addArrangedSubview(status)
-        details.addArrangedSubview(latency)
-        details.addArrangedSubview(jitter)
-        
-        view.addArrangedSubview(speed)
-        view.addArrangedSubview(details)
-        
-        return view
+        return PopupDashboard(gauge: speed, details: [status, latency, jitter])
     }
     
     private func initChart() -> NSView {
@@ -955,10 +936,10 @@ private class BandwidthRow: NSView {
         self.iconView.image = NSImage(systemSymbolName: icon, accessibilityDescription: nil)
         self.iconView.symbolConfiguration = NSImage.SymbolConfiguration(pointSize: 14, weight: .semibold)
         self.iconTile.wantsLayer = true
-        self.iconTile.layer?.cornerRadius = Constants.Popup.radius
+        self.iconTile.layer?.cornerRadius = 16
         self.iconTile.addSubview(self.iconView)
         
-        self.valueView.font = .monospacedDigitSystemFont(ofSize: 21, weight: .bold)
+        self.valueView.font = .monospacedDigitSystemFont(ofSize: 18, weight: .bold)
         self.valueView.alignment = .left
         self.valueView.lineBreakMode = .byTruncatingTail
         self.valueView.setContentCompressionResistancePriority(.defaultLow, for: .horizontal)
@@ -966,8 +947,8 @@ private class BandwidthRow: NSView {
         self.unitView.setContentCompressionResistancePriority(.required, for: .horizontal)
         
         let label = NSTextField(labelWithString: title)
-        label.font = .systemFont(ofSize: 11)
-        label.textColor = .secondaryLabelColor
+        label.font = .systemFont(ofSize: 10)
+        label.textColor = PopupStyle.secondaryText
         label.lineBreakMode = .byTruncatingTail
         
         self.iconView.translatesAutoresizingMaskIntoConstraints = false
@@ -979,8 +960,8 @@ private class BandwidthRow: NSView {
         NSLayoutConstraint.activate([
             self.iconTile.leadingAnchor.constraint(equalTo: self.leadingAnchor),
             self.iconTile.centerYAnchor.constraint(equalTo: self.centerYAnchor),
-            self.iconTile.widthAnchor.constraint(equalToConstant: 28),
-            self.iconTile.heightAnchor.constraint(equalToConstant: 28),
+            self.iconTile.widthAnchor.constraint(equalToConstant: 32),
+            self.iconTile.heightAnchor.constraint(equalToConstant: 32),
             self.iconView.centerXAnchor.constraint(equalTo: self.iconTile.centerXAnchor),
             self.iconView.centerYAnchor.constraint(equalTo: self.iconTile.centerYAnchor),
             self.valueView.leadingAnchor.constraint(equalTo: self.iconTile.trailingAnchor, constant: Constants.Popup.margins),
@@ -1008,8 +989,6 @@ private class BandwidthRow: NSView {
     
     public func setColor(_ color: NSColor) {
         self.iconView.contentTintColor = color
-        self.iconTile.layer?.backgroundColor = color.withAlphaComponent(0.1).cgColor
-        self.valueView.textColor = color
-        self.unitView.textColor = color
+        self.iconTile.layer?.backgroundColor = color.withAlphaComponent(0.2).cgColor
     }
 }

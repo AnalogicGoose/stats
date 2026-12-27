@@ -16,6 +16,7 @@ internal class CombinedView: NSObject, NSGestureRecognizerDelegate {
     private var menuBarItem: NSStatusItem? = nil
     private var view: NSView = NSView(frame: NSRect(x: 0, y: 0, width: 0, height: Constants.Widget.height))
     private var popup: PopupWindow? = nil
+    private let popupView = Popup()
     private var clickMonitor: Any? = nil
     private let summary: CombinedSummaryWidget = CombinedSummaryWidget()
     
@@ -234,8 +235,11 @@ internal class CombinedView: NSObject, NSGestureRecognizerDelegate {
     private func togglePopup() {
         guard let item = self.menuBarItem, let window = item.button?.window else { return }
         
+        if self.popup?.isVisible != true {
+            self.popupView.prepareForDisplay()
+        }
         if self.popup == nil {
-            self.popup = PopupWindow(title: "Combined modules", module: .combined, view: Popup()) { state in
+            self.popup = PopupWindow(title: "Combined modules", module: .combined, view: self.popupView) { state in
                 modules.filter({ $0.portal != nil }).forEach { $0.portalVisible = state }
             }
         }
@@ -435,21 +439,14 @@ private class SeparatorLineView: NSView {
     }
 }
 
-private class Popup: NSStackView, Popup_p {
-    fileprivate var keyboardShortcut: [UInt16] = []
-    fileprivate var sizeCallback: ((NSSize) -> Void)? = nil
-    
+private class Popup: PopupWrapper {
     init() {
+        super.init(.combined, frame: NSRect(x: 0, y: 0, width: Constants.Popup.width, height: 0))
+        
         self.keyboardShortcut = Store.shared.array(key: "CombinedModules_popup_keyboardShortcut", defaultValue: []) as? [UInt16] ?? []
-        
-        super.init(frame: NSRect(x: 0, y: 0, width: Constants.Popup.width, height: 0))
-        
         self.orientation = .vertical
         self.distribution = .fill
-        self.alignment = .width
-        self.spacing = Constants.Popup.spacing*3
-        
-        self.reinit()
+        self.spacing = 0
         
         NotificationCenter.default.addObserver(self, selector: #selector(self.reinit), name: .toggleModule, object: nil)
     }
@@ -459,34 +456,22 @@ private class Popup: NSStackView, Popup_p {
     }
     
     deinit {
-        NotificationCenter.default.removeObserver(self, name: .toggleOneView, object: nil)
+        NotificationCenter.default.removeObserver(self, name: .toggleModule, object: nil)
     }
     
-    fileprivate func settings() -> NSView? { return nil }
-    fileprivate func appear() {}
-    fileprivate func disappear() {}
-    fileprivate func setKeyboardShortcut(_ binding: [UInt16]) {
+    override func setKeyboardShortcut(_ binding: [UInt16]) {
         self.keyboardShortcut = binding
         Store.shared.set(key: "CombinedModules_popup_keyboardShortcut", value: binding)
     }
     
+    override func loadContent() {
+        self.reinit()
+    }
+    
     @objc private func reinit() {
-        self.subviews.forEach({ $0.removeFromSuperview() })
-        
-        let availableModules = modules.filter({ $0.enabled && $0.portal != nil })
-        var modulesHeight: CGFloat = 0
-        availableModules.forEach { (m: Module) in
-            if let p = m.portal {
-                modulesHeight += p.height
-                self.addArrangedSubview(p)
-                p.widthAnchor.constraint(equalTo: self.widthAnchor).isActive = true
-            }
-        }
-        
-        let h = modulesHeight + (CGFloat(availableModules.count-1)*self.spacing)
-        if h > 0 {
-            self.setFrameSize(NSSize(width: self.frame.width, height: h))
-            self.sizeCallback?(self.frame.size)
-        }
+        guard self.contentLoaded else { return }
+        self.arrangedSubviews.forEach { $0.removeFromSuperview() }
+        modules.filter({ $0.enabled }).compactMap({ $0.portal }).forEach { self.addSection($0) }
+        self.resizeToFitContent()
     }
 }

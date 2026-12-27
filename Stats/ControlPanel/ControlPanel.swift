@@ -160,6 +160,8 @@ internal class ControlPanel: NSObject {
         self.menuBarItem = item
         self.updateIcon()
         SystemControls.shared.observePowerSource()
+        FanControl.shared.start()
+        self.view.preload()
     }
     
     private func disable() {
@@ -170,6 +172,7 @@ internal class ControlPanel: NSObject {
         self.menuBarItem = nil
         KeepAwake.shared.stop()
         SystemControls.shared.stopObservingPowerSource()
+        FanControl.shared.stop()
     }
     
     // The icon shows that the Mac is kept awake, otherwise it is easy to forget.

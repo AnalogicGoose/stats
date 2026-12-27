@@ -27,7 +27,7 @@ internal class Popup: PopupWrapper {
         super.init(module, frame: NSRect(x: 0, y: 0, width: Constants.Popup.width, height: 0))
         
         self.orientation = .vertical
-        self.spacing = Constants.Popup.margins
+        self.spacing = 0
         
         self.calendarState = Store.shared.bool(key: "\(self.title)_calendar", defaultValue: self.calendarState)
         self.weekNumbersState = Store.shared.bool(key: "\(self.title)_calendarWeekNumbers", defaultValue: self.weekNumbersState)
@@ -40,6 +40,8 @@ internal class Popup: PopupWrapper {
         }
         self.resizeToFitContent()
     }
+    
+    public override var sectionsAreRows: Bool { true }
     
     public override func unloadContent() {
         self.calendarView = nil
@@ -79,7 +81,7 @@ internal class Popup: PopupWrapper {
             if let view = views.first(where: { $0.clock.id == c.id }) {
                 view.update(c)
             } else {
-                self.addArrangedSubview(ClockView(width: self.frame.width, clock: c))
+                self.addArrangedSubview(ClockView(width: self.frame.width, clock: c, background: false, timeSize: 15))
             }
         }
     }

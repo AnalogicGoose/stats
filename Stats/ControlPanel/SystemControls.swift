@@ -251,6 +251,14 @@ internal final class SystemControls {
         return PowerMode(rawValue: value)
     }
     
+    // must not be used on the main queue
+    var currentPowerMode: PowerMode? {
+        self.queue.sync {
+            self.load()
+            return self.powerModes.count > 1 ? self.powerMode(onBattery: Self.isOnBattery) : nil
+        }
+    }
+    
     // macOS lets only its own processes change the power mode, everyone else needs root. The first change asks for
     // an administrator password and adds a sudo rule, so the following ones do not ask again.
     func setPowerMode(_ mode: PowerMode, completion: @escaping () -> Void) {
@@ -299,7 +307,7 @@ internal final class SystemControls {
         }
     }
     
-    private static func runAsAdministrator(_ command: String, prompt: String) {
+    static func runAsAdministrator(_ command: String, prompt: String) {
         let quote = { (text: String) -> String in
             "\"" + text.replacingOccurrences(of: "\\", with: "\\\\").replacingOccurrences(of: "\"", with: "\\\"") + "\""
         }
@@ -486,7 +494,7 @@ internal final class SystemControls {
         return nil
     }
     
-    private static func run(_ path: String, _ arguments: [String]) -> String? {
+    static func run(_ path: String, _ arguments: [String]) -> String? {
         let task = Process()
         task.executableURL = URL(fileURLWithPath: path)
         task.arguments = arguments
